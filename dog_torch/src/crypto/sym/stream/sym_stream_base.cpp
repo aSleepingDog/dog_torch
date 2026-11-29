@@ -103,7 +103,7 @@ bool NSROOT::StreamCipher::effective() const
 }
 void NSROOT::StreamCipher::delete_key()
 {
-    reinterpret_cast<Cipher*>(this)->delete_key();
+    Cipher::delete_key();
 }
 
 std::string NSROOT::StreamCipher::fmt_string() const

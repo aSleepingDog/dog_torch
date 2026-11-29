@@ -5,6 +5,7 @@
 #include <functional>
 
 #include "math/galois_field.h"
+#include "utils/environment.h"
 #include "utils/compile.h"
 #include "serialize/serialize.h"
 #include "crypto/sym/sym_base.h"
@@ -43,6 +44,8 @@ namespace dog_torch::crypto::sym::block::algorithm
 		block_self_cryption_func get_decrypt_self() const override;
 
 		static BinaryData extend_key(const BinaryData& key, uint64_t block_size, uint64_t key_size);
+
+		static bool platform_support();
 
 #if defined(__x86_64__) || defined(_M_X64)
 		static BinaryData x64_encoding(const BinaryData& plain, uint64_t block_size, const BinaryData& key, uint64_t key_size);

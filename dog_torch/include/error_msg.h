@@ -35,6 +35,8 @@ using dog_torch::utils::operator+;
 //constexpr auto ERROR_TLV_WRONG_TYPE = from_c_str("Value is not ");
 //constexpr auto ERROR_TLV_WRONG_TAG = from_c_str("Invalid tag");
 //constexpr auto ERROR_TLV_UNSUPPORT_FLOAT = from_c_str("Invalid float tag ");
+//constexpr auto ERROR_TLV_LARGE = from_c_str("tlv: data too large");
+//constexpr auto ERROR_TLV_DEPTH = from_c_str("tlv: data too depth");
 //
 //// asn1.cpp
 //constexpr auto ERROR_ASN1_BOOL_LEN = from_c_str("asn1: bool length error");
@@ -145,6 +147,8 @@ constexpr auto ERROR_JSON_WRONG_FORMAT = from_c_str("json: 格式错误");
 constexpr auto ERROR_TLV_WRONG_TYPE = from_c_str("tlv: 内部值不是");
 constexpr auto ERROR_TLV_WRONG_TAG = from_c_str("tlv: 无效标签");
 constexpr auto ERROR_TLV_UNSUPPORT_FLOAT = from_c_str("tlv: 无效浮点数标签");
+constexpr auto ERROR_TLV_LARGE = from_c_str("tlv: 数据过长");
+constexpr auto ERROR_TLV_DEPTH = from_c_str("tlv: 数据嵌套过深");
 
 // asn1.cpp
 constexpr auto ERROR_ASN1_BOOL_LEN = from_c_str("asn1: bool值标签不为1");

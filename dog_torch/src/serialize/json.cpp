@@ -81,8 +81,12 @@ NSROOT::Value& NSROOT::Value::operator=(Value&& other) noexcept
 	return *this;
 }
 
-NSROOT::Value NSROOT::Value::parse(std::string_view::const_iterator& pos, const std::string_view::const_iterator& end)
+NSROOT::Value NSROOT::Value::parse(std::string_view::const_iterator& pos, const std::string_view::const_iterator& end, uint64_t depth)
 {
+	if (depth > Value::MAX_DEPTH)
+	{
+		throw DOG_EXCEPTION(array_to_view(ERROR_JSON_WRONG_FORMAT));
+	}
 	skip_whitespace(pos, end);
 	if (pos == end)
 	{
@@ -272,11 +276,11 @@ NSROOT::Value NSROOT::Value::parse(std::string_view::const_iterator& pos, const 
 	}
 	else if (*pos == '[')//array
 	{
-		return Value(Array::parse_std(pos, end));
+		return Value(Array::parse_std(pos, end, depth + 1));
 	}
 	else if (*pos == '{')//object
 	{
-		return Value(Object::parse_std(pos, end));
+		return Value(Object::parse_std(pos, end, depth + 1));
 	}
 	else
 	{
@@ -408,7 +412,7 @@ NSROOT::Object NSROOT::Object::operator=(Object && other) noexcept
 	this->object_ = std::move(other.object_);
 	return *this;
 }
-std::unordered_map<std::string, NSROOT::Value> NSROOT::Object::parse_std(std::string_view::const_iterator& pos, const std::string_view::const_iterator& end)//todo
+std::unordered_map<std::string, NSROOT::Value> NSROOT::Object::parse_std(std::string_view::const_iterator& pos, const std::string_view::const_iterator& end, uint64_t depth)
 {
 	std::unordered_map<std::string, Value> object;
 	skip_whitespace(pos, end);
@@ -422,7 +426,7 @@ std::unordered_map<std::string, NSROOT::Value> NSROOT::Object::parse_std(std::st
 		skip_whitespace(pos, end);
 		if (pos == end) throw DOG_EXCEPTION(array_to_view(ERROR_JSON_WRONG_FORMAT));
 		else if (*pos == '}') break;
-		Value key = Value::parse(pos, end);
+		Value key = Value::parse(pos, end, depth);
 		if (key.get_type() != Type::String) throw DOG_EXCEPTION(array_to_view(ERROR_JSON_WRONG_FORMAT));
 		skip_whitespace(pos, end);
 		if (pos == end || *pos != ':') throw DOG_EXCEPTION(array_to_view(ERROR_JSON_WRONG_FORMAT));
@@ -661,7 +665,7 @@ NSROOT::Array NSROOT::Array::operator=(Array && other) noexcept
 	this->array_ = std::move(other.array_);
 	return *this;
 }
-std::vector<NSROOT::Value> NSROOT::Array::parse_std(std::string_view::iterator& pos, const std::string_view::iterator& end)
+std::vector<NSROOT::Value> NSROOT::Array::parse_std(std::string_view::iterator& pos, const std::string_view::iterator& end, uint64_t depth)
 {
 	std::vector<Value> array;
 	skip_whitespace(pos, end);
@@ -675,7 +679,7 @@ std::vector<NSROOT::Value> NSROOT::Array::parse_std(std::string_view::iterator& 
 		skip_whitespace(pos, end);
 		if (pos == end) throw DOG_EXCEPTION(array_to_view(ERROR_JSON_WRONG_FORMAT));
 		else if (*pos == ']') break;
-		Value value = Value::parse(pos, end);
+		Value value = Value::parse(pos, end, depth);
 		array.push_back(value);
 		skip_whitespace(pos, end);
 		if (*pos != ',' && *pos != ']')

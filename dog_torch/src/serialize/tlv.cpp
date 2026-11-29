@@ -371,8 +371,12 @@ const std::unordered_map<NSROOT::MIBString, NSROOT::Value> NSROOT::Value::to_obj
 	return std::get<std::unordered_map<MIBString, Value>>(this->value_);
 }
 
-NSROOT::Value NSROOT::Value::parse(std::vector<uint8_t>::const_iterator& pos, std::vector<uint8_t>::const_iterator end)
+NSROOT::Value NSROOT::Value::parse(std::vector<uint8_t>::const_iterator& pos, std::vector<uint8_t>::const_iterator end, uint64_t depth)
 {
+	if (depth > MAX_DEPTH)
+	{
+		throw DOG_EXCEPTION(array_to_view(ERROR_TLV_DEPTH));
+	}
 	if (pos == end) throw DOG_EXCEPTION(array_to_view(ERROR_TLV_WRONG_TAG));
 	uint8_t tag = *pos++;
 	if ((tag >> 4) == 0b0010)
@@ -435,6 +439,10 @@ NSROOT::Value NSROOT::Value::parse(std::vector<uint8_t>::const_iterator& pos, st
 			size <<= 8;
 			size |= *pos++;
 		}
+		if (size > MAX_STRING_SIZE)
+		{
+			throw DOG_EXCEPTION(array_to_view(ERROR_TLV_LARGE));
+		}
 		std::vector<uint8_t> value(size);
 		for (uint64_t i = 0; i < size; i++)
 		{
@@ -461,6 +469,10 @@ NSROOT::Value NSROOT::Value::parse(std::vector<uint8_t>::const_iterator& pos, st
 			size <<= 8;
 			size |= *pos++;
 		}
+		if (size > MAX_STRING_SIZE)
+		{
+			throw DOG_EXCEPTION(array_to_view(ERROR_TLV_LARGE));
+		}
 		std::string value(size, 0);
 		for (uint64_t i = 0; i < size; i++)
 		{
@@ -477,12 +489,16 @@ NSROOT::Value NSROOT::Value::parse(std::vector<uint8_t>::const_iterator& pos, st
 			size <<= 8;
 			size |= *pos++;
 		}
+		if (size > MAX_CAPACITY)
+		{
+			throw DOG_EXCEPTION(array_to_view(ERROR_TLV_LARGE));
+		}
 		if (((tag >> 3) & 0b111) == 0b000)
 		{
 			std::vector<Value> value(size);
 			for (uint64_t i = 0; i < size; i++)
 			{
-				value[i] = Value::parse(pos, end);
+				value[i] = Value::parse(pos, end, depth + 1);
 			}
 			return Value(value);
 		}
@@ -491,7 +507,7 @@ NSROOT::Value NSROOT::Value::parse(std::vector<uint8_t>::const_iterator& pos, st
 			std::unordered_set<Value> value(size);
 			for (uint64_t i = 0; i < size; i++)
 			{
-				value.insert(Value::parse(pos, end));
+				value.insert(Value::parse(pos, end, depth + 1));
 			}
 			return Value(value);
 		}
@@ -500,8 +516,8 @@ NSROOT::Value NSROOT::Value::parse(std::vector<uint8_t>::const_iterator& pos, st
 			std::unordered_map<Integer64, Value> value(size);
 			for (uint64_t i = 0; i < size; i++)
 			{
-				Integer64 key = Value::parse(pos, end).to_integer();
-				value[key] = Value::parse(pos, end);
+				Integer64 key = Value::parse(pos, end, depth + 1).to_integer();
+				value[key] = Value::parse(pos, end, depth + 1);
 			}
 			return Value(value);
 		}
@@ -510,8 +526,8 @@ NSROOT::Value NSROOT::Value::parse(std::vector<uint8_t>::const_iterator& pos, st
 			std::unordered_map<Value, Value> value(size);
 			for (uint64_t i = 0; i < size; i++)
 			{
-				Value key = Value::parse(pos, end);
-				value[key] = Value::parse(pos, end);
+				Value key = Value::parse(pos, end, depth + 1);
+				value[key] = Value::parse(pos, end, depth + 1);
 			}
 			return Value(value);
 		}
@@ -520,8 +536,8 @@ NSROOT::Value NSROOT::Value::parse(std::vector<uint8_t>::const_iterator& pos, st
 			std::unordered_map<MIBString, Value> value(size);
 			for (uint64_t i = 0; i < size; i++)
 			{
-				MIBString key = Value::parse(pos, end).to_string();
-				value[key] = Value::parse(pos, end);
+				MIBString key = Value::parse(pos, end, depth + 1).to_string();
+				value[key] = Value::parse(pos, end, depth + 1);
 			}
 			return Value(value);
 		}

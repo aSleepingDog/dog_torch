@@ -15,13 +15,33 @@ file(GLOB_RECURSE resource_code_file RELATIVE
 # 启动C语言API导出 (默认关闭)
 # export c style api (default off)
 #
+# JSON_MAX_DEPTH
+# JSON最大深度 (默认32)
+# JSON maximum depth (default 32)
+#
+# TLV_MAX_DEPTH
+# TLV最大深度 (默认32)
+# TLV maximum depth (default 32)
+#
+# TLV_MAX_STRING_SIZE
+# TLV最大字符串长度 (默认4096)
+# TLV maximum string length (default 4096)
+#
+# TLV_MAX_CAPACITY
+# TLV最大容量 (默认1024)
+# TLV maximum capacity (default 1024)
+#
+# EN_SAFE_AES_IN
+# 启动硬件的AES组件加速(如果不支持则退化成软件实现) (默认关闭)
+# using hardware AES acceleration like AES-IN (if not supported, fallback to software implementation) (default off)
+#
 # EN_AES_IN
-# 启动硬件的AES组件加速(如果不支持则退化成软件实现) (默认开启)
-# using hardware AES acceleration like AES-IN (if not supported, fallback to software implementation) (default on)
+# 启动硬件的AES组件加速(如果不支持则崩溃)(优先级高于EN_SAFE_AES_IN) (默认开启)
+# using hardware AES acceleration like AES-IN (if not supported, crash)(higher than EN_SAFE_AES_IN) (default on)
 #
 # EN_GCM_IN
-# 启动硬件的GCM组件加速(如果不支持则退化成软件实现) (默认关闭)
-# using hardware GCM acceleration (if not supported, fallback to software implementation) (default off)
+# 启动硬件的GCM组件加速现) (默认关闭)
+# using hardware GCM acceleration (default off)
 
 
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")

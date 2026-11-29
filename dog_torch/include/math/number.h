@@ -10,6 +10,7 @@
 #include "utils/compile.h"
 #include "utils/exception.h"
 #include "utils/hash.h"
+#include "utils/environment.h"
 
 // a + b + carry_in => carry|result
 void u64add(uint64_t carry_in, uint64_t a, uint64_t b, uint64_t* carry, uint64_t* result);

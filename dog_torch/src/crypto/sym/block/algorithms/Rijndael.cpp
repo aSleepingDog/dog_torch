@@ -1,6 +1,15 @@
 #include "crypto/sym/block/algorithms/Rijndael.h"
 #include "error_msg.h"
 
+#if defined(DOG_TORCH_WINDOWS) && defined(DOG_TORCH_MSVC)
+#include <intrin.h>
+#elif defined(DOG_TORCH_WINDOWS)
+#include <cpuid.h>
+#elif defined(DOG_TORCH_LINUX) || defined(DOG_TORCH_MACOS)
+#include <sys/types.h>
+#include <sys/sysctl.h>
+#endif
+
 namespace NSROOT = dog_torch::crypto::sym::block::algorithm;
 using dog_torch::serialize::BinaryData;
 
@@ -420,8 +429,60 @@ BinaryData NSROOT::AES::extend_key(const BinaryData& key, uint64_t block_size, u
     return BinaryData();
 }
 
+bool NSROOT::AES::platform_support()
+{
+    static int support = -1;
+    if (support == -1)
+    {
+        support = 0;
+#if defined(DOG_TORCH_WINDOWS) && defined(DOG_TORCH_X86_64) && defined(DOG_TORCH_MSVC)
+        std::array<int, 4> buf = { 0 };
+        __cpuid(buf.data(), 0);
+        if (buf[0] >= 1)
+        {
+            __cpuidex(buf.data(), 1, 0);
+            support = 0;
+            if ((buf[2] & (1 << 27)) && ((_xgetbv(0) & 0x6) == 0x6) && (buf[2] & (1 << 25)))
+            {
+                support = 1;
+            }
+        }
+#elif defined(DOG_TORCH_WINDOWS) && defined(DOG_TORCH_X86_64)
+        std::array<int, 4> buf = { 0 };
+        __get_cpuid(0, &buf[0], &buf[1], &buf[2], &buf[3]);
+        if (buf[0] >= 1)
+        {
+            __get_cpuid(1, &buf[0], &buf[1], &buf[2], &buf[3]);
+            support = 0;
+            if ((buf[2] & (1 << 27)) && ((_xgetbv(0) & 0x6) == 0x6) && (buf[2] & (1 << 25)))
+            {
+                support = 1;
+            }
+        }
+#elif defined(DOG_TORCH_WINDOWS) && defined(DOG_TORCH_ARM64)
+        support = IsProcessorFeaturePresent(PF_ARM_V8_CRYPTO_INSTRUCTIONS_AVAILABLE) ? 1 : 0;
+#elif defined(DOG_TORCH_LINUX) && (defined(DOG_TORCH_GUNC) || defined(DOG_TORCH_CLANG))
+        __builtin_cpu_init();
+        support = __builtin_cpu_supports("aes") ? 1 : 0;
+#elif defined(DOG_TORCH_MACOS)
+        int val = 0;
+        size_t len = sizeof(val);
+        if (sysctlbyname("hw.optional.arm.FEAT_AES", &val, &len, NULL, 0) == 0)
+        {
+            support = val ? 1 : 0;
+        }
+        else
+        {
+            support = 0;
+        }
+#else
+        support = 0;
+#endif
+    }
+    return support;
+}
 
-#if defined(__x86_64__) || defined(_M_X64)
+#if defined(DOG_TORCH_X86_64)
 #include <wmmintrin.h>
 BinaryData NSROOT::AES::x64_encoding(const BinaryData& plain, uint64_t block_size, const BinaryData& key, uint64_t key_size)
 {
@@ -485,22 +546,103 @@ void NSROOT::AES::x64_decoding_self(BinaryData& crypt, uint64_t block_size, cons
     }
     *tmp = _mm_aesdeclast_si128(*tmp, keyp[0]);
 }
-#elif defined(__aarch64__) || defined(_M_ARM64)
+#elif defined(DOG_TORCH_ARM64)
+#include <arm_neon.h>
+#include <arm_acle.h>
 BinaryData NSROOT::AES::arm64_encoding(const BinaryData& plain, uint64_t block_size, const BinaryData& key, uint64_t key_size)
 {
+    uint8x16_t z = vdupq_n_u8(0);
+    uint8x16_t s = vld1q_u8(plain.data_ptr());
+    uint8x16_t k = vld1q_u8(key.data_ptr());
 
+    s = veorq_u8(s, k);
+    int i = 1;
+    for (; i <= ((key_size / 32) + 5); ++i)
+    {
+        k = vld1q_u8(key.data_ptr()+i*16);
+        s = vaeseq_u8(s, z);
+        s = vaesmcq_u8(s);
+        s = veorq_u8(s,k);
+    }
+
+    k = vld1q_u8(key.data_ptr()+i*16);
+    s = vaeseq_u8(s,z);
+    s = veorq_u8(s,k);
+
+    BinaryData c;
+    c.resize(16);
+    vst1q_u8(c.data_ptr(), s);
+    return c;
 }
 BinaryData NSROOT::AES::arm64_decoding(const BinaryData& crypt, uint64_t block_size, const BinaryData& key, uint64_t key_size)
 {
+    uint8x16_t z = vdupq_n_u8(0);
+    uint8x16_t s = vld1q_u8(crypt.data_ptr());
+    int i = key_size/32+6;
+    uint8x16_t k = vld1q_u8(key.data_ptr()+i*16);
+    --i;
+    s = veorq_u8(s,k);
+    s = vaesdq_u8(s,z);
 
+    for(;i>=1;--i)
+    {
+        k = vld1q_u8(key.data_ptr()+i*16);
+        s = veorq_u8(s,k);
+        s = vaesimcq_u8(s);
+        s = vaesdq_u8(s, z);
+    }
+    
+    k = vld1q_u8(key.data_ptr());
+    s = veorq_u8(s, k);
+
+    BinaryData p;
+    p.resize(16);
+    vst1q_u8(p.data_ptr(), s);
+    return p;
 }
 void NSROOT::AES::arm64_encoding_self(BinaryData& plain, uint64_t block_size, const BinaryData& key, uint64_t key_size)
 {
+    uint8x16_t z = vdupq_n_u8(0);
+    uint8x16_t s = vld1q_u8(plain.data_ptr());
+    uint8x16_t k = vld1q_u8(key.data_ptr());
 
+    s = veorq_u8(s, k);
+    int i = 1;
+    for (; i <= ((key_size / 32) + 5); ++i)
+    {
+        k = vld1q_u8(key.data_ptr()+i*16);
+        s = vaeseq_u8(s, z);
+        s = vaesmcq_u8(s);
+        s = veorq_u8(s,k);
+    }
+
+    k = vld1q_u8(key.data_ptr()+i*16);
+    s = vaeseq_u8(s,z);
+    s = veorq_u8(s,k);
+    vst1q_u8(plain.data_ptr(), s);
 }
 void NSROOT::AES::arm64_decoding_self(BinaryData& crypt, uint64_t block_size, const BinaryData& key, uint64_t key_size)
 {
+    uint8x16_t z = vdupq_n_u8(0);
+    uint8x16_t s = vld1q_u8(crypt.data_ptr());
+    int i = key_size/32+6;
+    uint8x16_t k = vld1q_u8(key.data_ptr()+i*16);
+    --i;
+    s = veorq_u8(s,k);
+    s = vaesdq_u8(s,z);
 
+    for(;i>=1;--i)
+    {
+        k = vld1q_u8(key.data_ptr()+i*16);
+        s = veorq_u8(s,k);
+        s = vaesimcq_u8(s);
+        s = vaesdq_u8(s, z);
+    }
+    
+    k = vld1q_u8(key.data_ptr());
+    s = veorq_u8(s, k);
+
+    vst1q_u8(crypt.data_ptr(), s);
 }
 #endif
 
@@ -584,59 +726,117 @@ void NSROOT::AES::normal_decoding_self(BinaryData& crypt, uint64_t block_size, c
 
 }
 
-BinaryData encoding(const BinaryData& plain, uint64_t block_size, const BinaryData& key, uint64_t key_size)
+BinaryData NSROOT::AES::encoding(const BinaryData& plain, uint64_t block_size, const BinaryData& key, uint64_t key_size)
 {
 #ifdef EN_AES_IN
-    #if defined(__x86_64__) || defined(_M_X64)
+    #if defined(DOG_TORCH_X86_64)
     return NSROOT::AES::x64_encoding(plain, block_size, key, key_size);
-    #elif defined(__aarch64__) || defined(_M_ARM64)
+    #elif defined(DOG_TORCH_ARM64)
     return NSROOT::AES::arm64_encoding(plain, block_size, key, key_size);
     #else
     return NSROOT::AES::normal_encoding(plain, block_size, key, key_size);
     #endif
 #elifdef EN_SAFE_AES_IN
-
+    if (NSROOT::AES::platform_support())
+    {
+    #if defined(DOG_TORCH_X86_64)
+    return NSROOT::AES::x64_encoding(plain, block_size, key, key_size);
+    #elif defined(DOG_TORCH_ARM64)
+    return NSROOT::AES::arm64_encoding(plain, block_size, key, key_size);
+    #endif
+    }
+    else
+    {
+        return NSROOT::AES::normal_encoding(plain, block_size, key, key_size);
+    }
+#else
+    return NSROOT::AES::normal_encoding(plain, block_size, key, key_size);
 #endif
 }
-BinaryData decoding(const BinaryData& crypt, uint64_t block_size, const BinaryData& key, uint64_t key_size)
+BinaryData NSROOT::AES::decoding(const BinaryData& crypt, uint64_t block_size, const BinaryData& key, uint64_t key_size)
 {
 #ifdef EN_AES_IN
-#if defined(__x86_64__) || defined(_M_X64)
+#if defined(DOG_TORCH_X86_64)
     return NSROOT::AES::x64_decoding(crypt, block_size, key, key_size);
-#elif defined(__aarch64__) || defined(_M_ARM64)
+#elif defined(DOG_TORCH_ARM64)
     return NSROOT::AES::arm64_decoding(crypt, block_size, key, key_size);
 #else
     return NSROOT::AES::normal_decoding(crypt, block_size, key, key_size);
 #endif
 #elifdef EN_SAFE_AES_IN
-
+    if (NSROOT::AES::platform_support())
+    {
+#if defined(DOG_TORCH_X86_64)
+        return NSROOT::AES::x64_decoding(crypt, block_size, key, key_size);
+#elif defined(DOG_TORCH_ARM64)
+        return NSROOT::AES::arm64_decoding(crypt, block_size, key, key_size);
+#else
+        return NSROOT::AES::normal_decoding(crypt, block_size, key, key_size);
+#endif
+    }
+    else
+    {
+        return NSROOT::AES::normal_decoding(crypt, block_size, key, key_size);
+    }
+#else
+    return NSROOT::AES::normal_decoding(crypt, block_size, key, key_size);
 #endif
 }
-void encoding_self(BinaryData& plain, uint64_t block_size, const BinaryData& key, uint64_t key_size)
+void NSROOT::AES::encoding_self(BinaryData& plain, uint64_t block_size, const BinaryData& key, uint64_t key_size)
 {
 #ifdef EN_AES_IN
-#if defined(__x86_64__) || defined(_M_X64)
+#if defined(DOG_TORCH_X86_64)
     NSROOT::AES::x64_encoding_self(plain, block_size, key, key_size);
-#elif defined(__aarch64__) || defined(_M_ARM64)
+#elif defined(DOG_TORCH_ARM64)
     NSROOT::AES::arm64_encoding_self(plain, block_size, key, key_size);
 #else
     NSROOT::AES::normal_encoding_self(plain, block_size, key, key_size);
 #endif
 #elifdef EN_SAFE_AES_IN
-
+    if (NSROOT::AES::platform_support())
+    {
+#if defined(DOG_TORCH_X86_64)
+        NSROOT::AES::x64_encoding_self(plain, block_size, key, key_size);
+#elif defined(DOG_TORCH_ARM64)
+        NSROOT::AES::arm64_encoding_self(plain, block_size, key, key_size);
+#else
+        NSROOT::AES::normal_encoding_self(plain, block_size, key, key_size);
+#endif
+    }
+    else
+    {
+        NSROOT::AES::normal_encoding_self(plain, block_size, key, key_size);
+    }
+#else
+    NSROOT::AES::normal_encoding_self(plain, block_size, key, key_size);
 #endif
 }
-void decoding_self(BinaryData& crypt, uint64_t block_size, const BinaryData& key, uint64_t key_size)
+void NSROOT::AES::decoding_self(BinaryData& crypt, uint64_t block_size, const BinaryData& key, uint64_t key_size)
 {
 #ifdef EN_AES_IN
-#if defined(__x86_64__) || defined(_M_X64)
+#if defined(DOG_TORCH_X86_64)
     NSROOT::AES::x64_decoding_self(crypt, block_size, key, key_size);
-#elif defined(__aarch64__) || defined(_M_ARM64)
+#elif defined(DOG_TORCH_ARM64)
     NSROOT::AES::arm64_decoding_self(crypt, block_size, key, key_size);
 #else
     NSROOT::AES::normal_decoding_self(crypt, block_size, key, key_size);
 #endif
 #elifdef EN_SAFE_AES_IN
-
+    if (NSROOT::AES::platform_support())
+    {
+#if defined(DOG_TORCH_X86_64)
+        NSROOT::AES::x64_decoding_self(crypt, block_size, key, key_size);
+#elif defined(DOG_TORCH_ARM64)
+        NSROOT::AES::arm64_decoding_self(crypt, block_size, key, key_size);
+#else
+        NSROOT::AES::normal_decoding_self(crypt, block_size, key, key_size);
+#endif
+    }
+    else
+    {
+        NSROOT::AES::normal_decoding_self(crypt, block_size, key, key_size);
+    }
+#else
+    NSROOT::AES::normal_decoding_self(crypt, block_size, key, key_size);
 #endif
 }

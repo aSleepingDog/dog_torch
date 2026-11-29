@@ -43,6 +43,12 @@ namespace dog_torch::serialize::json
 			std::unordered_map<std::string, Value>
 		> value_;
     public:
+
+#ifndef JSON_MAX_DEPTH
+#define JSON_MAX_DEPTH 32
+#endif
+		static inline const uint64_t MAX_DEPTH = JSON_MAX_DEPTH;
+#undef JSON_MAX_DEPTH
         Value();
         Value(std::nullptr_t);
         Value(bool value);
@@ -65,7 +71,7 @@ namespace dog_torch::serialize::json
 		Value(Value&& other) noexcept;
 		Value& operator=(Value&& other) noexcept;
 
-		static Value parse(std::string_view::iterator& pos, const std::string_view::iterator& end);
+		static Value parse(std::string_view::iterator& pos, const std::string_view::iterator& end, uint64_t depth = 0);
 		static Value parse(std::string_view str);
 		static Value parse(const std::string& str);
 		static Value parse(const char* str);
@@ -104,7 +110,7 @@ namespace dog_torch::serialize::json
 		Object(Object&& other) noexcept;
 		Object operator=(Object&& other) noexcept;
 
-		static std::unordered_map<std::string, Value> parse_std(std::string_view::iterator& pos, const std::string_view::iterator& end);
+		static std::unordered_map<std::string, Value> parse_std(std::string_view::iterator& pos, const std::string_view::iterator& end, uint64_t depth = 0);
 		static std::unordered_map<std::string, Value> parse_std(std::string_view str);
 		static std::unordered_map<std::string, Value> parse_std(const std::string& str);
 		static std::unordered_map<std::string, Value> parse_std(const char* str);
@@ -181,7 +187,7 @@ namespace dog_torch::serialize::json
 		Array(Array&& other) noexcept;
 		Array operator=(Array&& other) noexcept;
 
-		static std::vector<Value> parse_std(std::string_view::iterator& pos, const std::string_view::iterator& end);
+		static std::vector<Value> parse_std(std::string_view::iterator& pos, const std::string_view::iterator& end, uint64_t depth = 0);
 		static std::vector<Value> parse_std(std::string_view str);
 		static std::vector<Value> parse_std(const std::string& str);
 		static std::vector<Value> parse_std(const char* str);

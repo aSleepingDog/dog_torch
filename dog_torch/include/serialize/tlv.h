@@ -105,6 +105,23 @@ namespace dog_torch::serialize::tlv
 		_store value_;
 
 	public:
+
+#ifndef TLV_MAX_DEPTH
+#define TLV_MAX_DEPTH 32
+#endif
+		static inline const uint64_t MAX_DEPTH = TLV_MAX_DEPTH;
+#undef TLV_MAX_DEPTH
+#ifndef TLV_MAX_STRING_SIZE
+#define TLV_MAX_STRING_SIZE 4096
+#endif
+		static inline const uint64_t MAX_STRING_SIZE = TLV_MAX_STRING_SIZE;
+#undef TLV_MAX_STRING_SIZE
+#ifndef TLV_MAX_CAPACITY
+#define TLV_MAX_CAPACITY 1024
+#endif
+		static inline const uint64_t MAX_CAPACITY = TLV_MAX_CAPACITY;
+#undef TLV_MAX_CAPACITY
+
 		Value();
 		Value(std::nullptr_t);
 		Value(bool value);
@@ -180,7 +197,7 @@ namespace dog_torch::serialize::tlv
 		std::unordered_map<MIBString, Value>& to_object();
 		const std::unordered_map<MIBString, Value> to_object() const;
 
-		static Value parse(std::vector<uint8_t>::const_iterator& pos, std::vector<uint8_t>::const_iterator end);
+		static Value parse(std::vector<uint8_t>::const_iterator& pos, std::vector<uint8_t>::const_iterator end, uint64_t depth = 0);
 		static Value parse(std::istream& input);
 
 		std::vector<uint8_t> serialize() const;

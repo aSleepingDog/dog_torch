@@ -10,6 +10,7 @@ std::string NSROOT::status_to_string(Status status)
 	case Status::Ready: return "Ready";
 	case Status::Running: return "Running";
 	case Status::Blocked: return "Blocked";
+	case Status::Canceled: return "Canceled";
 	case Status::Stopped: return "Stopped";
 	}
 	return "";
