@@ -47,12 +47,12 @@ namespace dog_torch::crypto::sym::block::algorithm
 
 		static bool platform_support();
 
-#if defined(__x86_64__) || defined(_M_X64)
+#if defined(DOG_TORCH_X86_64)
 		static BinaryData x64_encoding(const BinaryData& plain, uint64_t block_size, const BinaryData& key, uint64_t key_size);
 		static BinaryData x64_decoding(const BinaryData& crypt, uint64_t block_size, const BinaryData& key, uint64_t key_size);
 		static void x64_encoding_self(BinaryData& plain, uint64_t block_size, const BinaryData& key, uint64_t key_size);
 		static void x64_decoding_self(BinaryData& crypt, uint64_t block_size, const BinaryData& key, uint64_t key_size);
-#elif defined(__aarch64__) || defined(_M_ARM64)
+#elif defined(DOG_TORCH_ARM64)
 		static BinaryData arm64_encoding(const BinaryData& plain, uint64_t block_size, const BinaryData& key, uint64_t key_size);
 		static BinaryData arm64_decoding(const BinaryData& crypt, uint64_t block_size, const BinaryData& key, uint64_t key_size);
 		static void arm64_encoding_self(BinaryData& plain, uint64_t block_size, const BinaryData& key, uint64_t key_size);
