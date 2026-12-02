@@ -21,7 +21,7 @@ void u128div(uint64_t a_h, uint64_t a_l, uint64_t b, uint64_t* q, uint64_t* r)
 {
     *q = _udiv128(a_h, a_l, b, r);
 }
-#elif defined(DOG_TORCH_X86_64) && !defined(DOG_TORCH_WINDOWS)
+#elif defined(DOG_TORCH_X86_64) && !defined(DOG_TORCH_WINDOWS) && (defined(DOG_TORCH_CLANG) || defined(DOG_TORCH_GUNC))
 #include <immintrin.h>
 void u64add(uint64_t carry_in, uint64_t a, uint64_t b, uint64_t* carry, uint64_t* result)
 {
@@ -31,13 +31,19 @@ void u64sub(uint64_t borrow_in, uint64_t a, uint64_t b, uint64_t* borrow, uint64
 {
     *borrow = _subborrow_u64(static_cast<unsigned char>(borrow_in), a, b, result);
 }
-void u64add(uint64_t carry_in, uint64_t a, uint64_t b, uint64_t* carry, uint64_t* result)
+void u64mul(uint64_t a, uint64_t b, uint64_t* result_high, uint64_t* result_low)
 {
-    *carry = _addcarry_u64(static_cast<unsigned char>(carry_in), a, b, reinterpret_cast<unsigned long long*>(result));
+    unsigned __int128 c = (unsigned __int128)a * (unsigned __int128)b;
+    *result_high = (uint64_t)(c >> 64);
+    *result_low = (uint64_t)c;
 }
-void u64sub(uint64_t borrow_in, uint64_t a, uint64_t b, uint64_t* borrow, uint64_t* result)
+void u128div(uint64_t a_h, uint64_t a_l, uint64_t b, uint64_t* q, uint64_t* r)
 {
-    *borrow = _subborrow_u64(static_cast<unsigned char>(borrow_in), a, b, reinterpret_cast<unsigned long long*>(result));
+    unsigned __int128 dividend = ((unsigned __int128)a_h << 64) | (unsigned __int128)a_l;
+    unsigned __int128 quotient = dividend / (unsigned __int128)b;
+    unsigned __int128 remainder = dividend % (unsigned __int128)b;
+    *q = (uint64_t)quotient;
+    *r = (uint64_t)remainder;
 }
 #elif defined(DOG_TORCH_CLANG) || defined(DOG_TORCH_GUNC)
 void u64add(uint64_t carry_in, uint64_t a, uint64_t b, uint64_t* carry, uint64_t* result)
@@ -111,17 +117,30 @@ void u64mul(uint64_t a, uint64_t b, uint64_t* result_high, uint64_t* result_low)
 }
 void u128div(uint64_t a_h, uint64_t a_l, uint64_t b, uint64_t* q, uint64_t* r)
 {
+    *q = 0;
+    uint8_t o = 0;
     for (uint64_t i = 0; i < 64; ++i)
     {
-        a_h = a_h << 1 | a_l >> 63;
-        a_l = a_l << 1;
-        if (a_h > b)
+        if (a_h >= b)
         {
             a_h -= b;
-            a_l |= 1;
+            *q |= 1ULL << (64 - i);
         }
+        else if (o)
+        {
+            o = 0;
+            a_h -= b;
+            *q |= 1ULL << (64 - i);
+        }
+        o = a_h >> 63;
+        a_h <<= 1;
+        a_h |= (a_l >> (63 - i)) & 1;
     }
-    *q = a_l;
+    if (a_h >= b || o)
+    {
+        a_h -= b;
+        *q |= 1;
+    }
     *r = a_h;
 }
 #endif

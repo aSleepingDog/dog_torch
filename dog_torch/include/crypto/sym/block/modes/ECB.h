@@ -6,7 +6,6 @@
 
 #include "crypto/sym/block/sym_block_base.h"
 #include "serialize/stream.h"
-#include "utils/tmp_macro.h"
 
 namespace dog_torch::crypto::sym::block::mode
 {

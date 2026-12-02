@@ -3,14 +3,61 @@ cmake_minimum_required(VERSION 3.10)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+project("dog_torch" VERSION 2.0 DESCRIPTION "A simple C++ library for crypto and other utils written by dog")
+
+# Windows Linux Android MacOS iOS Unknown
+function(nowOS target)
+#https://cmake.org/cmake/help/latest/variable/CMAKE_SYSTEM_NAME.html
+    if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
+        set(${target} "Windows" PARENT_SCOPE)
+    elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        set(${target} "Linux" PARENT_SCOPE)
+    elseif(CMAKE_SYSTEM_NAME STREQUAL "Android")
+        set(${target} "Android" PARENT_SCOPE)
+    elseif(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
+        set(${target} "MacOS" PARENT_SCOPE)
+    elseif(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+        set(${target} "iOS" PARENT_SCOPE)
+    else()
+        set(${target} "Unknown" PARENT_SCOPE)
+    endif()
+endfunction(nowOS)
+
+# x86_64 ARM64 RISC-V Unknown
+function(nowPlatform target)
+    if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64")
+        set(${target} "x86_64" PARENT_SCOPE)
+    elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64")
+        set(${target} "ARM64" PARENT_SCOPE)
+    elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "riscv64")
+        set(${target} "RISC-V" PARENT_SCOPE)
+    else()
+        set(${target} "Unknown" PARENT_SCOPE)
+    endif()
+endfunction(nowPlatform)
+
+# MSVC Clang GNUC Unknown
+function(nowCompiler target)
+#https://cmake.org/cmake/help/latest/variable/CMAKE_LANG_COMPILER_ID.html
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+        set(${target} "MSVC" PARENT_SCOPE)
+    elseif(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+        set(${target} "Clang" PARENT_SCOPE)
+    elseif(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+        set(${target} "GNUC" PARENT_SCOPE)
+    else()
+        set(${target} "Unknown" PARENT_SCOPE)
+    endif()
+endfunction(nowCompiler)
+
+nowCompiler(compiler)
+
+if(compiler STREQUAL "MSVC")
     add_compile_options(/utf-8)
-elseif(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-elseif(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+elseif(compiler STREQUAL "Clang")
+elseif(compiler STREQUAL "GNUC")
 else()
 endif()
-
-project("dog_torch" VERSION 2.0 DESCRIPTION "A simple C++ library for crypto and other utils written by dog")
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/binary)
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/shared)

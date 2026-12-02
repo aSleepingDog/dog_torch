@@ -43,8 +43,11 @@ file(GLOB_RECURSE resource_code_file RELATIVE
 # 启动硬件的GCM组件加速现) (默认关闭)
 # using hardware GCM acceleration (default off)
 
-
-if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+if(
+    (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    AND
+    (CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64")
+    )
     add_compile_options(-maes -msse4.2)
 endif()
 
