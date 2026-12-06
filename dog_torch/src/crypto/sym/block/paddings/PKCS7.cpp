@@ -32,7 +32,7 @@ void NSROOT::PKCS7::unpadding(BinaryData& data, uint64_t block_size)
 		}
 		else
 		{
-			x |= unfill;
+			x |= data[i] ^ unfill;
 		}
 	}
 	if (x != 0)

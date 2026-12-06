@@ -42,4 +42,27 @@ namespace dog_torch::math::integer
 		return std::rotr(n, i);
 	}
 
+	/*
+	* 00 - a == b
+	* 01 - a > b
+	* 10 - a < b
+	*/
+	template<std::unsigned_integral NUMBER>
+	uint8_t compare(NUMBER a, NUMBER b)
+	{
+		constexpr uint64_t n = sizeof(NUMBER) * 8;
+		return ((a - b) >> (n - 1) << 1) | ((b - a) >> (n - 1));
+	}
+
+	/*
+	* 1 - a == b
+	* 0 - a != b
+	*/
+	template<std::unsigned_integral NUMBER>
+	NUMBER equal(NUMBER a, NUMBER b)
+	{
+		uint8_t r = ~compare(a, b);
+		return ((r & 1) & (r >> 1));
+	}
+
 }

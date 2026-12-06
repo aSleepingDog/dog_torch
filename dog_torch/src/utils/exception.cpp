@@ -8,7 +8,7 @@ NSROOT::Exception::Exception(DOG_TORCH_EXCEPTION_PARAMS)
 #ifdef STACKTRACE
 	for (auto& stack : stacktrace)
 	{
-		this->msg += std::format("|--\"{}\":{}->{}\n", stack.source_file(), stack.source_line(), stack.description());
+		this->msg_ += std::format("|--\"{}\":{}->{}\n", stack.source_file(), stack.source_line(), stack.description());
 	}
 #endif
 }

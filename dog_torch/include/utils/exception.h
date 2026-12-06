@@ -8,7 +8,7 @@
 #include <format>
 
 #ifdef STACKTRACE
-
+#include <stacktrace>
 #define DOG_TORCH_EXCEPTION_PARAMS \
 	std::string_view msg,\
 	std::basic_stacktrace<std::allocator<std::stacktrace_entry>> stacktrace,\
@@ -72,7 +72,7 @@ namespace dog_torch::utils
 			{
 				return path + pos;
 			}
-			return nullptr;
+			return path;
 		};
 	};
 }

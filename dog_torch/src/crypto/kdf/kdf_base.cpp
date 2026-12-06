@@ -31,30 +31,29 @@ NSROOT::HKDF::HKDF(std::unique_ptr<hash_algorithm>&& alg, const BinaryData salt,
 }
 
 BinaryData NSROOT::HKDF::derive(const BinaryData& info, uint64_t out_size)
-
 {
 	if (this->hmac.get_hash_algorithm().get_out_size() * 255 < out_size)
 	{
 		throw std::runtime_error("Out size is too big");
 	}
-	uint8_t i = 1;
-	BinaryData out = info;
-	out.push_back(i++);
-	out = this->hmac.generate(out);
-	BinaryData tmp = out;
+	uint64_t i = 1;
+	BinaryData t;
+	BinaryData okm;
 	uint64_t times = out_size / this->hmac.get_hash_algorithm().get_out_size();
-	for (; i < times; ++i)
+	for (; i <= times; ++i)
 	{
-		BinaryData info_ = info;
-		info_.push_back(i);
-		out += this->hmac.generate(tmp + info_);
+		t += info;
+		t.push_back(i);
+		t = this->hmac.generate(t);
+		okm += t;
 	}
 	uint64_t remainder = out_size % this->hmac.get_hash_algorithm().get_out_size();
 	if (remainder != 0)
 	{
-		BinaryData info_ = info;
-		info_.push_back(i);
-		out += this->hmac.generate(tmp + info_).sub_bytes_len(0, remainder);
+		t += info;
+		t.push_back(i);
+		t = this->hmac.generate(t);
+		okm += t.sub_bytes_len(0, remainder);
 	}
-	return out;
+	return okm;
 }

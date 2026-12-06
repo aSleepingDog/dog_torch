@@ -377,4 +377,6 @@ int main()
     w(id(), "feffe9928665731c6d6a8f9467308308", "GCM", { { "iv",BinaryData("cafebabefacedbaddecaf888",BinaryData::Type::Hex) },{ "shift",static_cast<uint64_t>(16) },{ "aad",BinaryData("3ad77bb40d7a3660a89ecaf32466ef97f5d3d585",BinaryData::Type::Hex) },{ "tag_out",static_cast<uint64_t>(12) } }, "d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a721c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b39", "42831ec2217774244b7221b784d0d49ce3aa212f2c02a4e035c17e2329aca12e21d514b25466931c7d8f6a5aac84aa051ba30b396a0aac973d58e091f07c2528eea2fca1211f905e");
 
     print_error();
+
+    return error_id.size() || false;
 }

@@ -9,26 +9,22 @@ NSROOT::CBC::CBC(const BinaryData& iv, const padding::Padding& padding) : iv_(iv
 
 NSROOT::CBC::CBC(const CBC& other) : Mode(other)
 {
-    this->padding_ = other.padding_->clone();
     this->iv_ = other.iv_;
 }
 NSROOT::CBC& NSROOT::CBC::operator=(const CBC& other)
 {
     Mode::operator=(other);
-    this->padding_ = other.padding_->clone();
     this->iv_ = other.iv_;
     return *this;
 }
 NSROOT::CBC::CBC(CBC&& other) noexcept : Mode(std::move(other))
 {
-    this->padding_ = std::move(other.padding_);
     this->iv_ = std::move(other.iv_);
 }
 NSROOT::CBC& NSROOT::CBC::operator=(CBC&& other) noexcept
 {
     if (this ==&other) return *this;
     Mode::operator=(std::move(other));
-    this->padding_ = std::move(other.padding_);
     this->iv_ = std::move(other.iv_);
     return *this;
 }
@@ -55,7 +51,7 @@ std::string NSROOT::CBC::fmt_string() const
 Value NSROOT::CBC::serialize() const
 {
     using dog_torch::serialize::tlv::MIBString;
-    auto total = reinterpret_cast<const Mode*>(this)->serialize();
+    auto total = Mode::serialize();
     total.to_array()[0] = MIBString{ this->config().name };
     Value params = std::unordered_map<MIBString, Value>{};
     params.to_object()[MIBString{ "iv" }] = Value{ this->iv_.get_data() };

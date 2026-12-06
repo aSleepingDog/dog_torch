@@ -5,6 +5,7 @@
 #include <vector>
 #include <cstdint>
 #include <string>
+#include <compare>
 #include <algorithm>
 
 #include "utils/compile.h"
@@ -32,13 +33,6 @@ namespace dog_torch::math::number
         bool operator==(const Integer64& other) const noexcept;
     };
 
-    enum class CPP_API CompareResult : char
-    {
-        EQUAL = 0,
-        LESS = -1,
-        GREATER = 1
-    };
-
     class CPP_API UnsignedInteger128
     {
     public:
@@ -60,14 +54,10 @@ namespace dog_torch::math::number
         uint64_t& low();
         const uint64_t& low() const;
 
-        static CompareResult compare(const UnsignedInteger128& a, const UnsignedInteger128& b) noexcept;
-
-        bool operator==(const UnsignedInteger128& other) const noexcept;
-        bool operator!=(const UnsignedInteger128& other) const noexcept;
-        bool operator<(const UnsignedInteger128& other) const noexcept;
-        bool operator>(const UnsignedInteger128& other) const noexcept;
-        bool operator<=(const UnsignedInteger128& other) const noexcept;
-        bool operator>=(const UnsignedInteger128& other) const noexcept;
+        static std::strong_ordering compare(const UnsignedInteger128& a, const UnsignedInteger128& b) noexcept;
+        std::strong_ordering operator<=>(const UnsignedInteger128& other) const noexcept;
+        bool operator==(const UnsignedInteger128& other) const noexcept = default;
+        bool operator!=(const UnsignedInteger128& other) const noexcept = default;
 
         bool operator()() const noexcept;
         bool operator!() const noexcept;
@@ -124,17 +114,14 @@ namespace dog_torch::math::number
         explicit BigUnsignedInteger(const std::string& str, uint64_t radix = 10);
         explicit BigUnsignedInteger(const char* str, uint64_t radix = 10);
 
-        static CompareResult v_compare(const vec64& a, const vec64& b) noexcept;
 
-        std::vector<uint8_t> to_bytes(bool is_smaller) const;
+        std::vector<uint8_t> to_bytes(bool is_smaller, uint64_t fix_size = 0) const;
         static BigUnsignedInteger from_bytes(const std::vector<uint8_t>& bytes, bool is_smaller);
 
-        bool operator>(const BigUInt& b) const noexcept;
-        bool operator>=(const BigUInt& b) const noexcept;
-        bool operator<(const BigUInt& b) const noexcept;
-        bool operator<=(const BigUInt& b) const noexcept;
-        bool operator==(const BigUInt& b) const noexcept;
-        bool operator!=(const BigUInt& b) const noexcept;
+        static std::strong_ordering v_compare(const vec64& a, const vec64& b) noexcept;
+        std::strong_ordering operator<=>(const BigUnsignedInteger& other) const noexcept;
+        bool operator==(const BigUInt& b) const noexcept = default;
+        bool operator!=(const BigUInt& b) const noexcept = default;
 
         std::string to_num_str(uint64_t radix = 10, bool is_upper = false) const;
 
@@ -183,6 +170,13 @@ namespace dog_torch::math::number
         BigUInt operator>>(uint64_t n) const noexcept;
         void operator>>=(uint64_t n) noexcept;
 
+        static vec64 v_get_2_power(uint64_t n);
+        static vec64 v_get_power_2_minus_1(uint64_t n);
+
+        static bool is_even(const BigUInt& a);
+        static bool is_zero(const BigUInt& a);
+        static uint64_t bits_len(const vec64& num, uint64_t len);
+        static bool bit_at(const vec64& num, uint64_t i);
     };
 
     class CPP_API BigInteger

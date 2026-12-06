@@ -31,8 +31,8 @@ extern "C"
 	C_API(uint64_t)                            NS_ALG(ConfigVector_size)          (const LVALUE(NS_ALG(ConfigVector)) self);
 	C_API(const LVALUE(NS_ALG(Config)))        NS_ALG(ConfigVector_at)            (LVALUE(UTILS(CppResultSet)) result_set, const LVALUE(NS_ALG(ConfigVector)) self, uint64_t index);
 
-	C_API(NS_ROOT(Algorithm)*)                NS_ROOT(Algorithm_create_c_str)   (const char* name, uint64_t block_size, uint64_t key_size);
-	C_API(NS_ROOT(Algorithm)*)                NS_ROOT(Algorithm_create_string)  (const LVALUE(UTILS(CppString)) name, uint64_t block_size, uint64_t key_size);
+	C_API(NS_ROOT(Algorithm)*)                NS_ROOT(Algorithm_create_c_str)   (LVALUE(UTILS(CppResultSet)) result_set, const char* name, uint64_t block_size, uint64_t key_size);
+	C_API(NS_ROOT(Algorithm)*)                NS_ROOT(Algorithm_create_string)  (LVALUE(UTILS(CppResultSet)) result_set, const LVALUE(UTILS(CppString)) name, uint64_t block_size, uint64_t key_size);
 }
 #undef NS_ROOT
 #undef NS_ALG

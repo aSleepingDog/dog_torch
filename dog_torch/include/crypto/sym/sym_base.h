@@ -18,6 +18,12 @@ namespace dog_torch::crypto::sym
 	public:
 		Cipher();
 		Cipher(const BinaryData& key);
+
+		Cipher(const Cipher& other);
+		Cipher& operator=(const Cipher& other);
+		Cipher(Cipher&& other) noexcept;
+		Cipher& operator=(Cipher&& other) noexcept;
+
 		virtual ~Cipher();
 		virtual std::unique_ptr<Cipher> clone() const = 0;
 
@@ -51,7 +57,7 @@ extern "C"
 	C_API(void)                       NAMESPACE(Cipher_init)                (LVALUE(UTILS(CppResultSet)) result_set, LVALUE(NAMESPACE(Cipher)) self);
 	C_API(uint8_t)                    NAMESPACE(Cipher_effective)           (const LVALUE(NAMESPACE(Cipher)) self);
 	C_API(SERIALIZE(BinaryData)*)     NAMESPACE(Cipher_key)                 (const LVALUE(NAMESPACE(Cipher)) self);
-	C_API(void)                       NAMESPACE(Cipher_set_key)             (LVALUE(NAMESPACE(Cipher)) self, const LVALUE(SERIALIZE(BinaryData)) key);
+	C_API(void)                       NAMESPACE(Cipher_set_key)             (LVALUE(UTILS(CppResultSet)) result_set, LVALUE(NAMESPACE(Cipher)) self, const LVALUE(SERIALIZE(BinaryData)) key);
 
 	C_API(SERIALIZE(BinaryData)*)     NAMESPACE(Cipher_encrypt)             (LVALUE(UTILS(CppResultSet)) result_set, LVALUE(NAMESPACE(Cipher)) self, const LVALUE(SERIALIZE(BinaryData)) plain);
 	C_API(SERIALIZE(BinaryData)*)     NAMESPACE(Cipher_decrypt)             (LVALUE(UTILS(CppResultSet)) result_set, LVALUE(NAMESPACE(Cipher)) self, const LVALUE(SERIALIZE(BinaryData)) crypt);

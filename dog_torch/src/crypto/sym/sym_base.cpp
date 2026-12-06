@@ -6,6 +6,31 @@ using Value = dog_torch::serialize::tlv::Value;
 
 NSROOT::Cipher::Cipher() = default;
 NSROOT::Cipher::Cipher(const BinaryData & key) : ori_key_(key) {}
+NSROOT::Cipher::Cipher(const Cipher& other)
+{
+    this->ori_key_ = other.ori_key_;
+    this->is_effective_ = other.is_effective_;
+}
+NSROOT::Cipher& NSROOT::Cipher::operator=(const Cipher& other)
+{
+    if (this == &other) return *this;
+    this->ori_key_ = other.ori_key_;
+    this->is_effective_ = other.is_effective_;
+    return *this;
+}
+NSROOT::Cipher::Cipher(Cipher&& other) noexcept
+{
+    this->ori_key_ = std::move(other.ori_key_);
+    this->is_effective_ = other.is_effective_;
+}
+NSROOT::Cipher& NSROOT::Cipher::operator=(Cipher&& other) noexcept
+{
+    if (this == &other) return *this;
+    this->ori_key_ = std::move(other.ori_key_);
+    this->is_effective_ = other.is_effective_;
+    return *this;
+}
+
 NSROOT::Cipher::~Cipher() = default;
 
 bool NSROOT::Cipher::effective() const
@@ -33,7 +58,7 @@ void NSROOT::Cipher::delete_key()
 #define SERIALIZE(name) dog_torch__serialize__##name
 #define UTILS(name)     dog_torch__utils__##name
 
-void                       NAMESPACE(Cipher_init)                (LVALUE(UTILS(CppResultSet)) result_set, LVALUE(NAMESPACE(Cipher)) self)
+void NAMESPACE(Cipher_init)(LVALUE(UTILS(CppResultSet)) result_set, LVALUE(NAMESPACE(Cipher)) self)
 {
     try
     {
@@ -44,18 +69,34 @@ void                       NAMESPACE(Cipher_init)                (LVALUE(UTILS(C
         dog_torch::utils::CppResultSet_reset(result_set, -1, e.what());
     }
 }
-uint8_t                    NAMESPACE(Cipher_effective)           (const LVALUE(NAMESPACE(Cipher)) self)
+uint8_t NAMESPACE(Cipher_effective)(const LVALUE(NAMESPACE(Cipher)) self)
 {
     return self->effective();
 }
-SERIALIZE(BinaryData)* NAMESPACE(Cipher_key)                 (const LVALUE(NAMESPACE(Cipher)) self)
+SERIALIZE(BinaryData)* NAMESPACE(Cipher_key)(const LVALUE(NAMESPACE(Cipher)) self)
 {
     return new SERIALIZE(BinaryData)(self->key());
 }
-void                       NAMESPACE(Cipher_set_key)             (LVALUE(NAMESPACE(Cipher)) self, const LVALUE(SERIALIZE(BinaryData)) key)
+void NAMESPACE(Cipher_set_key) (LVALUE(UTILS(CppResultSet)) result_set, LVALUE(NAMESPACE(Cipher)) self, const LVALUE(SERIALIZE(BinaryData)) key)
 {
-    if (key == nullptr) return;
-    self->set_key(*key);
+    if (self == nullptr)
+    {
+        dog_torch::utils::CppResultSet_reset(result_set, -1, "self is null");
+        return;
+    }
+    if (key == nullptr)
+    {
+        dog_torch::utils::CppResultSet_reset(result_set, -2, "key is null");
+        return;
+    }
+    try
+    {
+        self->set_key(*key);
+    }
+    catch (const std::exception& e)
+    {
+        dog_torch::utils::CppResultSet_reset(result_set, -1, e.what());
+    }
 }
 
 SERIALIZE(BinaryData)* NAMESPACE(Cipher_encrypt) (LVALUE(UTILS(CppResultSet)) result_set, LVALUE(NAMESPACE(Cipher)) self, const LVALUE(SERIALIZE(BinaryData)) plain)
@@ -63,6 +104,11 @@ SERIALIZE(BinaryData)* NAMESPACE(Cipher_encrypt) (LVALUE(UTILS(CppResultSet)) re
     if (self == nullptr)
     {
         dog_torch::utils::CppResultSet_reset(result_set, -1, "self is null");
+        return nullptr;
+    }
+    if (plain == nullptr)
+    {
+        dog_torch::utils::CppResultSet_reset(result_set, -2, "plain is null");
         return nullptr;
     }
     try
@@ -82,9 +128,14 @@ SERIALIZE(BinaryData)* NAMESPACE(Cipher_decrypt) (LVALUE(UTILS(CppResultSet)) re
         dog_torch::utils::CppResultSet_reset(result_set, -1, "self is null");
         return nullptr;
     }
+    if (crypt == nullptr)
+    {
+        dog_torch::utils::CppResultSet_reset(result_set, -2, "crypt is null");
+        return nullptr;
+    }
     try
     {
-        return new SERIALIZE(BinaryData){ self->encrypt(*crypt) };
+        return new SERIALIZE(BinaryData){ self->decrypt(*crypt) };
     }
     catch (const std::exception& e)
     {
@@ -162,7 +213,7 @@ void     NAMESPACE(Cipher_decrypt_stream)      (LVALUE(UTILS(CppResultSet)) resu
         return;
     }
     std::string plain_path = dog_torch::utils::to_string(plain);
-    std::ofstream plain_file(crypt_path, std::ios::binary);
+    std::ofstream plain_file(plain_path, std::ios::binary);
     if (!plain_file.is_open())
     {
         dog_torch::utils::CppResultSet_reset(result_set, -5, "output file open failed. maybe permission denied or not access");

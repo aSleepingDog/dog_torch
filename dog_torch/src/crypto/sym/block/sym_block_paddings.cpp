@@ -84,12 +84,18 @@ const LVALUE(NS_PADDING(Config)) NS_PADDING(ConfigVector_at)(LVALUE(UTILS(CppRes
 
 NS_ROOT(Padding)* NS_ROOT(Padding_create_c_str)(const char* name)
 {
-    return NSROOT::create(name).release();
+    if (name == nullptr) return nullptr;
+    auto uptr = NSROOT::create(name);
+    if(uptr == nullptr) return nullptr;
+    return uptr.release();
 }
 NS_ROOT(Padding)* NS_ROOT(Padding_create_string)(const LVALUE(UTILS(CppString)) name)
 {
+    if (name == nullptr) return nullptr;
     using namespace dog_torch::utils;
-    return NSROOT::create(to_string(name)).release();
+    auto uptr = NSROOT::create(to_string(name));
+    if (uptr == nullptr) return nullptr;
+    return uptr.release();
 }
 
 #undef NS_ROOT

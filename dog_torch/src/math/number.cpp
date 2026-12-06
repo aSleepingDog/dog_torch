@@ -279,53 +279,23 @@ const uint64_t& dog_torch::math::number::UnsignedInteger128::low() const
     }
 }
 
-NSROOT::CompareResult NSROOT::UnsignedInteger128::compare(const UnsignedInteger128& a, const UnsignedInteger128& b) noexcept
+std::strong_ordering NSROOT::UnsignedInteger128::compare(const UnsignedInteger128& a, const UnsignedInteger128& b) noexcept
 {
-    //if (a.high_ < b.high_)
-    //    return CompareResult::LESS;
-    //if (a.high_ > b.high_)
-    //    return CompareResult::GREATER;
-    //if (a.low_ < b.low_)
-    //    return CompareResult::LESS;
-    //if (a.low_ > b.low_)
-    //    return CompareResult::GREATER;
-    //return CompareResult::EQUAL;
     if (a.high() < b.high())
-        return CompareResult::LESS;
+        return std::strong_ordering::less;
     if (a.high() > b.high())
-        return CompareResult::GREATER;
+        return std::strong_ordering::greater;
     if (a.low() < b.low())
-        return CompareResult::LESS;
+        return std::strong_ordering::less;
     if (a.low() > b.low())
-        return CompareResult::GREATER;
-    return CompareResult::EQUAL;
+        return std::strong_ordering::greater;
+    return std::strong_ordering::equal;
+}
+std::strong_ordering NSROOT::UnsignedInteger128::operator<=>(const UnsignedInteger128& other) const noexcept
+{
+    return compare(*this, other);
 }
 
-
-bool NSROOT::UnsignedInteger128::operator==(const UnsignedInteger128& other) const noexcept
-{
-    return compare(*this, other) == CompareResult::EQUAL;
-}
-bool NSROOT::UnsignedInteger128::operator!=(const UnsignedInteger128& other) const noexcept
-{
-    return compare(*this, other) != CompareResult::EQUAL;
-}
-bool NSROOT::UnsignedInteger128::operator<(const UnsignedInteger128& other) const noexcept
-{
-    return compare(*this, other) == CompareResult::LESS;
-}
-bool NSROOT::UnsignedInteger128::operator>(const UnsignedInteger128& other) const noexcept
-{
-    return compare(*this, other) == CompareResult::GREATER;
-}
-bool NSROOT::UnsignedInteger128::operator<=(const UnsignedInteger128& other) const noexcept
-{
-    return compare(*this, other) != CompareResult::GREATER;
-}
-bool NSROOT::UnsignedInteger128::operator>=(const UnsignedInteger128& other) const noexcept
-{
-    return compare(*this, other) != CompareResult::LESS;
-}
 bool NSROOT::UnsignedInteger128::operator()() const noexcept
 {
     return high() == 0 && low() == 0;
@@ -334,7 +304,6 @@ bool NSROOT::UnsignedInteger128::operator!() const noexcept
 {
     return high() != 0 || low() != 0;
 }
-
 
 NSROOT::UnsignedInteger128 NSROOT::UnsignedInteger128::operator~() const noexcept
 {
@@ -729,18 +698,7 @@ NSROOT::BigUnsignedInteger::BigUnsignedInteger(std::string_view str, uint64_t ra
 NSROOT::BigUnsignedInteger::BigUnsignedInteger(const std::string& str, uint64_t radix) : BigUnsignedInteger(std::string_view(str), radix) {};
 NSROOT::BigUnsignedInteger::BigUnsignedInteger(const char* str, uint64_t radix) : BigUnsignedInteger(std::string_view(str), radix) {};
 
-NSROOT::CompareResult NSROOT::BigUnsignedInteger::v_compare(const vec64& a, const vec64& b) noexcept
-{
-    if (a.size() > b.size()) return CompareResult::GREATER;
-    if (a.size() < b.size()) return CompareResult::LESS;
-    for (uint64_t i = a.size() - 1; ; --i)
-    {
-        if (a[i] > b[i]) return CompareResult::GREATER;
-        else if (a[i] < b[i]) return CompareResult::LESS;
-        if (i == 0) return CompareResult::EQUAL;
-    }
-}
-std::vector<uint8_t> NSROOT::BigUnsignedInteger::to_bytes(bool is_smaller) const
+std::vector<uint8_t> NSROOT::BigUnsignedInteger::to_bytes(bool is_smaller, uint64_t fix_size) const
 {
     std::vector<uint8_t> result;
     result.reserve(this->num_.size() * 8);
@@ -754,6 +712,10 @@ std::vector<uint8_t> NSROOT::BigUnsignedInteger::to_bytes(bool is_smaller) const
     while (result.back() == 0 && result.size() > 1)
     {
         result.pop_back();
+    }
+    while (result.size() < fix_size)
+    {
+        result.push_back(0);
     }
     if (!is_smaller)
     {
@@ -811,31 +773,21 @@ NSROOT::BigUnsignedInteger NSROOT::BigUnsignedInteger::from_bytes(const std::vec
     }
     return { num_ };
 }
-bool NSROOT::BigUnsignedInteger::operator>(const BigUInt& b) const noexcept
+std::strong_ordering NSROOT::BigUnsignedInteger::v_compare(const vec64& a, const vec64& b) noexcept
 {
-    return v_compare(this->num_, b.num_) == CompareResult::GREATER;
+    if (a.size() > b.size()) return std::strong_ordering::greater;
+    if (a.size() < b.size()) return std::strong_ordering::less;
+    for (uint64_t i = a.size() - 1; ; --i)
+    {
+        if (a[i] > b[i]) return std::strong_ordering::greater;
+        else if (a[i] < b[i]) return std::strong_ordering::less;
+        if (i == 0) return std::strong_ordering::equal;
+    }
 }
-bool NSROOT::BigUnsignedInteger::operator>=(const BigUInt& b) const noexcept
+std::strong_ordering NSROOT::BigUnsignedInteger::operator<=>(const BigUnsignedInteger& other) const noexcept
 {
-    return v_compare(this->num_, b.num_) != CompareResult::LESS;
+    return v_compare(this->num_, other.num_);
 }
-bool NSROOT::BigUnsignedInteger::operator<(const BigUInt& b) const noexcept
-{
-    return v_compare(this->num_, b.num_) == CompareResult::LESS;
-}
-bool NSROOT::BigUnsignedInteger::operator<=(const BigUInt& b) const noexcept
-{
-    return v_compare(this->num_, b.num_) != CompareResult::GREATER;
-}
-bool NSROOT::BigUnsignedInteger::operator==(const BigUInt& b) const noexcept
-{
-    return v_compare(this->num_, b.num_) == CompareResult::EQUAL;
-}
-bool NSROOT::BigUnsignedInteger::operator!=(const BigUInt& b) const noexcept
-{
-    return v_compare(this->num_, b.num_) != CompareResult::EQUAL;
-}
-
 bool NSROOT::BigUnsignedInteger::operator()() const noexcept
 {
     return this->num_.size() > 1 || this->num_.back() > 0;
@@ -917,7 +869,7 @@ std::string NSROOT::BigUnsignedInteger::to_num_str(uint64_t radix, bool is_upper
     {
         str.reserve(static_cast<uint64_t>(this->num_.size() * 2.5));
         vec64 num = this->num_;
-        while (v_compare(num, vec64({ 0 })) != CompareResult::EQUAL)
+        while (v_compare(num, vec64({ 0 })) != std::strong_ordering::equal)
         {
             auto q_r = v_divide_single(num, 10);
             str.push_back(static_cast<char>('0' + q_r.second));
@@ -1070,7 +1022,7 @@ NSROOT::BigUnsignedInteger NSROOT::BigUnsignedInteger::operator++(int) noexcept
 
 std::vector<uint64_t> NSROOT::BigUnsignedInteger::v_subtract(const vec64& a, const vec64& b)
 {
-    if (v_compare(a, b) == CompareResult::LESS) throw DOG_EXCEPTION(array_to_view(ERROR_NUMBER_UNSIGNED_SUBTRACT_LESS));
+    if (v_compare(a, b) == std::strong_ordering::less) throw DOG_EXCEPTION(array_to_view(ERROR_NUMBER_UNSIGNED_SUBTRACT_LESS));
     uint64_t g_len = a.size(), s_len = b.size();
     uint64_t now = 0, borrow = 0, i = 0;
     vec64 result(g_len);
@@ -1221,12 +1173,12 @@ std::pair<std::vector<uint64_t>, std::vector<uint64_t>> NSROOT::BigUnsignedInteg
         }
         u128div(a_head_h, a_head_l, b_head, &q_set, &r_set);
         v_multiply_single_self(b_, q_set, b_q);
-        if (v_compare(a_top, b_q) != CompareResult::GREATER)
+        if (v_compare(a_top, b_q) != std::strong_ordering::greater)
         {
             --q_set;
             b_q = v_subtract(b_q, b_);
         }
-        if (v_compare(a_top, b_q) != CompareResult::GREATER)
+        if (v_compare(a_top, b_q) != std::strong_ordering::greater)
         {
             --q_set;
             b_q = v_subtract(b_q, b_);
@@ -1241,12 +1193,12 @@ std::pair<std::vector<uint64_t>, std::vector<uint64_t>> NSROOT::BigUnsignedInteg
 }
 std::pair<std::vector<uint64_t>, std::vector<uint64_t>> NSROOT::BigUnsignedInteger::v_divide(const vec64& a, const vec64& b, bool recover_remainder)
 {
-    if (v_compare(b, { 0 }) == CompareResult::EQUAL) throw DOG_EXCEPTION(array_to_view(ERROR_NUMBER_DIVIDE_BY_ZERO));
-    if (v_compare(a, { 0 }) == CompareResult::EQUAL) return { {0},{0} };
-    if (v_compare(b, { 1 }) == CompareResult::EQUAL) return { a,{0} };
+    if (v_compare(b, { 0 }) == std::strong_ordering::equal) throw DOG_EXCEPTION(array_to_view(ERROR_NUMBER_DIVIDE_BY_ZERO));
+    if (v_compare(a, { 0 }) == std::strong_ordering::equal) return { {0},{0} };
+    if (v_compare(b, { 1 }) == std::strong_ordering::equal) return { a,{0} };
     auto com_r = v_compare(a, b);
-    if (com_r == CompareResult::EQUAL) return { {1},{0} };
-    if (com_r == CompareResult::LESS) return { {0},a };
+    if (com_r == std::strong_ordering::equal) return { {1},{0} };
+    if (com_r == std::strong_ordering::less) return { {0},a };
     uint64_t max = std::max(a.size(), b.size());
     if (max == 1)
     {
@@ -1369,6 +1321,46 @@ NSROOT::BigUnsignedInteger NSROOT::BigUnsignedInteger::operator>>(uint64_t n) co
 void NSROOT::BigUnsignedInteger::operator>>=(uint64_t n) noexcept
 {
     v_move_bit_self(this->num_, n, true, true);
+}
+
+NSROOT::BigUnsignedInteger::vec64 NSROOT::BigUnsignedInteger::v_get_2_power(uint64_t n)
+{
+    vec64 r(n / 64 + 1);
+    r.back() = (uint64_t)1 << (n % 64);
+    return r;
+}
+NSROOT::BigUnsignedInteger::vec64 NSROOT::BigUnsignedInteger::v_get_power_2_minus_1(uint64_t n)
+{
+    if (n == 0) return { 0 };
+    n -= 1;
+    vec64 r(n / 64 + 1, 0xFFFFFFFFFFFFFFFF);
+    r.back() = 0xFFFFFFFFFFFFFFFF >> (64 - 1 - n % 64);
+    return r;
+}
+
+bool NSROOT::BigUnsignedInteger::is_even(const BigUInt& a)
+{
+    return (a.num_[0] & 1) == 0;
+}
+bool NSROOT::BigUnsignedInteger::is_zero(const BigUInt& a)
+{
+    if (a.num_.size() == 1 && a.num_[0] == 0) return true;
+    return false;
+}
+uint64_t NSROOT::BigUnsignedInteger::bits_len(const vec64& num, uint64_t len)
+{
+    uint64_t bits = (num.size() - 1) * 64;
+    uint64_t back = num.back();
+    while (back > 0)
+    {
+        bits++;
+        back >>= 1;
+    }
+    return ((bits - 1) / len) + 1;
+}
+bool NSROOT::BigUnsignedInteger::bit_at(const vec64& num, uint64_t i)
+{
+    return (num[i / 64] >> ((64 - 1) - (i & (64 - 1)))) & 1;
 }
 
 NSROOT::BigInteger::BigInteger()

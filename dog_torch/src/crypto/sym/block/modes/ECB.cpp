@@ -13,10 +13,7 @@ NSROOT::ECB& NSROOT::ECB::operator=(const ECB& other)
     Mode::operator=(other);
     return *this;
 }
-NSROOT::ECB::ECB(ECB&& other) noexcept
-{
-    Mode::operator=(std::move(other));
-}
+NSROOT::ECB::ECB(ECB&& other) noexcept : Mode(std::move(other)) {}
 NSROOT::ECB& NSROOT::ECB::operator=(ECB&& other) noexcept
 {
     if (this ==&other)return *this;
@@ -40,7 +37,7 @@ NSROOT::Config NSROOT::ECB::config() const
 Value NSROOT::ECB::serialize() const
 {
     using dog_torch::serialize::tlv::MIBString;
-    auto total = reinterpret_cast<const Mode*>(this)->serialize();
+    auto total = Mode::serialize();
     total.to_array()[0] = MIBString{ this->config().name };
     return total;
 }

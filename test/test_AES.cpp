@@ -1968,4 +1968,6 @@ int main()
     w(1919, 256, "0000000000000000000000000000000000000000000000000000000000000000", "ffffffffffffffffffffffffffffffff", "acdace8078a32b1a182bfa4987ca1347");
 
     std::cout << "error " << c_error << " / " << p_error << std::endl;
+
+    return c_error || p_error;
 }

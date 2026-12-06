@@ -142,7 +142,7 @@ BinaryData NSROOT::RSA::decrypt(const BinaryData& crypt, const BinaryData& key, 
     //std::cout << std::format("c:{}", c.to_num_str(10)) << std::endl;
     BigUInt p = power_remainder(c, d, n);
     //std::cout << std::format("p:{}", p.to_num_str(10)) << std::endl;
-    return BinaryData(p.to_bytes(false));
+    return BinaryData(p.to_bytes(false, size / 8));
 }
 
 std::unique_ptr<NSROOT::Algorithm> NSROOT::RSA::clone() const

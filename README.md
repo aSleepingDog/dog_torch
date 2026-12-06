@@ -82,7 +82,7 @@ Json
 
 ## 使用方法
 
-本项目采用C++20标准（CMake中使用的是C++23，但没有使用相关特性），CMake构建，使用下面的命令进行编译
+本项目采用C++23标准，CMake构建，使用下面的命令进行编译
 
 ```shell
 git clone https://github.com/aSleepingDog/dog_torch.git

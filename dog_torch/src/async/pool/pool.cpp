@@ -41,7 +41,7 @@ void NSROOT::PausedThreadPool::work(PausedThreadPool& self, Worker& self_worker)
 			{
 				self.condition_variable_->wait(lock, [&self, &self_worker]()->bool
 					{
-						return self.status_ == Status::Stopped || self.status_ == Status::Blocked || !self.tasks_.empty();
+						return self.status_ == Status::Stopped || !self.tasks_.empty();
 					});
 				if (self.status_ == Status::Stopped) return;
 			}

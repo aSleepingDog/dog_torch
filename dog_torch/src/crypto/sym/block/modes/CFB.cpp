@@ -81,7 +81,7 @@ Value NSROOT::CFB::serialize() const
 {
     using dog_torch::serialize::tlv::MIBString;
     using dog_torch::math::number::Integer64;
-    auto total = reinterpret_cast<const Mode*>(this)->serialize();
+    auto total = Mode::serialize();
     total.to_array()[0] = MIBString{ this->config().name };
     Value params = std::unordered_map<MIBString, Value>{};
     params.to_object()[MIBString{ "shift" }] = Value{ Integer64{this->shift_} };
@@ -359,7 +359,7 @@ Value NSROOT::CFBb::serialize() const
 {
     using dog_torch::serialize::tlv::MIBString;
     using dog_torch::math::number::Integer64;
-    auto total = reinterpret_cast<const Mode*>(this)->serialize();
+    auto total = Mode::serialize();
     total.to_array()[0] = MIBString{ this->config().name };
     Value params = std::unordered_map<MIBString, Value>{};
     params.to_object()[MIBString{ "shift" }] = Value{ Integer64{this->shift_} };

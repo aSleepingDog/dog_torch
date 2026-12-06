@@ -237,3 +237,19 @@ std::vector<uint8_t> NSROOT::sub_bits_len(const std::vector<uint8_t>& input, uin
         (bit_start + length) % 8 : 0;
     return sub_bits_pos(input, byte_start, bit_start, byte_end, bit_end);
 }
+
+std::vector<uint8_t>::const_iterator NSROOT::safe_find_first(std::vector<uint8_t>::const_iterator start, std::vector<uint8_t>::const_iterator end, uint8_t b)
+{
+    using dog_torch::math::integer::compare;
+    using dog_torch::math::integer::equal;
+    if (start == end) return end;
+    uint64_t i = 0;
+    volatile uint64_t f = 0;
+    volatile uint64_t r = end - start;
+    for (; i < static_cast<uint64_t>(end - start); ++i)
+    {
+        r = (f & r) | (~f & i);
+        f |= equal(*(start + i), b) * 0xffffffffffffffff;
+    }
+    return start + ((f & r) | (~f & i));
+}

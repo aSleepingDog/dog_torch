@@ -36,19 +36,6 @@ static void print_openssl_error(const char* what)
 	ERR_print_errors_fp(stderr);
 }
 
-// dog_torch DTRSA::decrypt() strips leading zero bytes from the recovered message.
-// The OAEP encoded message starts with a mandatory 0x00 byte, so after raw RSA
-// decryption we must left-pad the result back to (k - 1) bytes (maskedSeed || maskedDB)
-// before feeding it to OAEP unpadding.
-static BinaryData left_pad_to(const BinaryData& data, uint64_t target_len)
-{
-	if (data.size() >= target_len)
-		return data;
-	BinaryData result(target_len);
-	std::copy(data.cbegin(), data.cend(), result.begin() + (target_len - data.size()));
-	return result;
-}
-
 // dog_torch always appends an empty SEQUENCE as otherPrimeInfos in RSAPrivateKey,
 // but for version = twoPrime(0) the field must be absent. Strip it so OpenSSL's
 // d2i_RSAPrivateKey accepts the key.
@@ -281,9 +268,7 @@ static uint64_t run_rsa_case(uint64_t key_size, uint32_t pub_exp)
 				{
 					BinaryData ct_bd(std::vector<uint8_t>(ct.begin(), ct.begin() + ctlen));
 					BinaryData decrypted = DTRSA::decrypt(ct_bd, key_pair.private_key, key_size);
-					// re-attach the leading 0x00 (and any stripped seed bytes) before unpadding
-					BinaryData padded = left_pad_to(decrypted, k - 1);
-					BinaryData recovered = oaep.get_unpadding()(padded);
+					BinaryData recovered = oaep.get_unpadding()(decrypted);
 					if (recovered == plain)
 						std::cout << "[PASS] OAEP: OpenSSL encrypt -> dog_torch decrypt" << std::endl;
 					else
@@ -308,7 +293,6 @@ static uint64_t run_rsa_case(uint64_t key_size, uint32_t pub_exp)
 			p = oaep.get_padding()(p);
 			BinaryData c = DTRSA::encrypt(p, key_pair.public_key, key_size);
 			c = DTRSA::decrypt(c, key_pair.private_key, key_size);
-			c = left_pad_to(c, k - 1);
 			p = oaep.get_unpadding()(c);
 			if (p == plain)
 				std::cout << "[PASS] dog_torch OAEP encrypt/decrypt round-trip" << std::endl;
@@ -353,5 +337,5 @@ int main()
 
 	std::cout << "\n=== SUMMARY: " << case_count << " cases, total errors: "
 			  << total_error << " ===" << std::endl;
-	return (int)total_error;
+	return total_error || false;
 }

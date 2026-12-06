@@ -10,26 +10,22 @@ NSROOT::PCBC::PCBC(const BinaryData& iv, const padding::Padding& padding) : iv_(
 NSROOT::PCBC::PCBC(const PCBC& other) : Mode(other)
 {
 	this->iv_ = other.iv_;
-	this->padding_ = other.padding_->clone();
 }
 NSROOT::PCBC& NSROOT::PCBC::operator=(const PCBC& other)
 {
 	Mode::operator=(other);
 	this->iv_ = other.iv_;
-	this->padding_ = other.padding_->clone();
 	return *this;
 }
-NSROOT::PCBC::PCBC(PCBC&& other) noexcept
+NSROOT::PCBC::PCBC(PCBC&& other) noexcept : Mode(std::move(other))
 {
 	this->iv_ = std::move(other.iv_);
-	this->padding_ = std::move(other.padding_);
 }
 NSROOT::PCBC& NSROOT::PCBC::operator=(PCBC&& other) noexcept
 {
 	if (this ==&other) return *this;
 	Mode::operator=(std::move(other));
 	this->iv_ = std::move(other.iv_);
-	this->padding_ = std::move(other.padding_);
 	return *this;
 }
 
@@ -55,7 +51,7 @@ std::string NSROOT::PCBC::fmt_string() const
 Value NSROOT::PCBC::serialize() const
 {
 	using dog_torch::serialize::tlv::MIBString;
-	auto total = reinterpret_cast<const Mode*>(this)->serialize();
+	auto total = Mode::serialize();
 	Value params = std::unordered_map<MIBString, Value>{};
 	total.to_array()[0] = MIBString{ this->config().name };
 	params.to_object()[MIBString{ "iv" }] = Value{ this->iv_.get_data() };

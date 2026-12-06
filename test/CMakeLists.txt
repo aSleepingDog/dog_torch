@@ -12,8 +12,8 @@ set(CMAKE_TOOLCHAIN_FILE "${VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake")
 set(GMP_NAME "")
 set(GMPXX_NAME "")
 if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
-    set(GMP_NAME "gmp.lib")
-    set(GMPXX_NAME "gmpxx.lib")
+    set(GMP_NAME "gmp")
+    set(GMPXX_NAME "gmpxx")
 elseif(CMAKE_CXX_COMPILER_ID MATCHES "Clang" OR CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     set(GMP_NAME "libgmp.a")
     set(GMPXX_NAME "libgmpxx.a")
@@ -77,6 +77,10 @@ link_dog_torch(test_mode STATIC)
 #hmac test
 add_executable(test_hmac test_hmac.cpp)
 link_dog_torch(test_hmac STATIC)
+
+#hkdf test
+add_executable(test_hkdf test_hkdf.cpp)
+link_dog_torch(test_hkdf STATIC)
 
 #RSA test
 #using openssl to test

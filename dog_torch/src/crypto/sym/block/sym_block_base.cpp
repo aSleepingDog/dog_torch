@@ -143,9 +143,7 @@ NSROOT::mode::Mode::Mode(const std::unique_ptr<padding::Padding>& padding) : pad
 		throw DOG_EXCEPTION(array_to_view(ERROR_MODE_SETTING_PADDING));
 	}
 };
-NSROOT::mode::Mode::Mode(std::unique_ptr<padding::Padding>&& padding) noexcept : padding_(std::move(padding))
-{
-};
+NSROOT::mode::Mode::Mode(std::unique_ptr<padding::Padding>&& padding) noexcept : padding_(std::move(padding)) {};
 NSROOT::mode::Mode::Mode(const Mode& other)
 {
 	this->padding_ = other.padding_->clone();
@@ -195,7 +193,6 @@ bool NSROOT::mode::Mode::set_padding(const padding::Padding& value)
 	return true;
 }
 
-NSROOT::BlockCipher::BlockCipher() = default;
 NSROOT::BlockCipher::BlockCipher(const algorithm::Algorithm& algorithm, const mode::Mode& mode) 
 	: algorithm_(algorithm.clone()), mode_(mode.clone()) {}
 NSROOT::BlockCipher::BlockCipher(const BinaryData& key, const algorithm::Algorithm& algorithm, const mode::Mode& mode) 
@@ -211,9 +208,8 @@ NSROOT::BlockCipher::BlockCipher(const BinaryData& key, std::unique_ptr<algorith
 	this->init();
 }
 
-NSROOT::BlockCipher::BlockCipher(const BlockCipher& other)
+NSROOT::BlockCipher::BlockCipher(const BlockCipher& other) : Cipher(other)
 {
-	this->ori_key_ = other.ori_key_;
 	this->available_key_ = other.available_key_;
 	this->algorithm_ = other.algorithm_->clone();
 	this->mode_ = other.mode_->clone();
@@ -221,15 +217,14 @@ NSROOT::BlockCipher::BlockCipher(const BlockCipher& other)
 NSROOT::BlockCipher& NSROOT::BlockCipher::operator=(const BlockCipher& other)
 {
 	if (this == &other) return *this;
-	this->ori_key_ = other.ori_key_;
+	Cipher::operator=(other);
 	this->available_key_ = other.available_key_;
 	this->algorithm_ = other.algorithm_->clone();
 	this->mode_ = other.mode_->clone();
 	return *this;
 }
-NSROOT::BlockCipher::BlockCipher(BlockCipher&& other) noexcept
+NSROOT::BlockCipher::BlockCipher(BlockCipher&& other) noexcept : Cipher(std::move(other))
 {
-	this->ori_key_ = std::move(other.ori_key_);
 	this->available_key_ = std::move(other.available_key_);
 	this->algorithm_ = std::move(other.algorithm_);
 	this->mode_ = std::move(other.mode_);
@@ -237,7 +232,7 @@ NSROOT::BlockCipher::BlockCipher(BlockCipher&& other) noexcept
 NSROOT::BlockCipher& NSROOT::BlockCipher::operator=(BlockCipher&& other) noexcept
 {
 	if (this == &other) return *this;
-	this->ori_key_ = std::move(other.ori_key_);
+	Cipher::operator=(std::move(other));
 	this->available_key_ = std::move(other.available_key_);
 	this->algorithm_ = std::move(other.algorithm_);
 	this->mode_ = std::move(other.mode_);
@@ -251,6 +246,7 @@ std::unique_ptr<Cipher> NSROOT::BlockCipher::clone() const
 NSROOT::BlockCipher::~BlockCipher() = default;
 void NSROOT::BlockCipher::init()
 {
+	this->is_effective_ = false;
 	if (this->algorithm_ == nullptr || this->mode_ == nullptr)
 	{
 		throw DOG_EXCEPTION(array_to_view(ERROR_BLOCKCIPHER_SETTING_ALGORITHM_MODE));
@@ -262,24 +258,25 @@ void NSROOT::BlockCipher::init()
 	this->available_key_ = this->algorithm_->get_extend_key()(this->ori_key_, this->algorithm_->get_block_size(), this->algorithm_->get_key_size());
 	this->is_effective_ = true;
 }
-bool NSROOT::BlockCipher::effective() const
+void NSROOT::BlockCipher::set_key(const BinaryData& key)
 {
-	if (this->algorithm_ == nullptr || this->mode_ == nullptr)
+	Cipher::set_key(key);
+	try
 	{
-		return false;
+		this->init();
 	}
-	if (!this->mode_->check(*this->algorithm_))
+	catch (std::exception& e)
 	{
-		return false;
+		this->delete_key();
+		e.what();
+		throw;
 	}
-	return true;
 }
 void NSROOT::BlockCipher::delete_key()
 {
 	Cipher::delete_key();
 	std::fill(this->available_key_.begin(), this->available_key_.end(), 0);
 	this->available_key_.clear();
-	this->is_effective_ = false;
 }
 std::string NSROOT::BlockCipher::fmt_string() const
 {
@@ -296,23 +293,23 @@ Value NSROOT::BlockCipher::serialize() const
 	return tag_t;
 }
 
-NSROOT::algorithm::Algorithm& NSROOT::BlockCipher::algorithm()
+bool NSROOT::BlockCipher::set_uint64_param(const std::string& param, uint64_t value)
 {
-	this->is_effective_ = false;
-	return *this->algorithm_;
+	auto r = this->mode_->set_uint64_param(param, value);
+	if (r) this->init();
+	return r;
 }
-const NSROOT::algorithm::Algorithm& NSROOT::BlockCipher::algorithm() const
+bool NSROOT::BlockCipher::set_string_param(const std::string& param, const std::string& value)
 {
-	return *this->algorithm_;
+	auto r = this->mode_->set_string_param(param, value);
+	if (r) this->init();
+	return r;
 }
-NSROOT::mode::Mode& NSROOT::BlockCipher::mode()
+bool NSROOT::BlockCipher::set_binary_param(const std::string& param, const BinaryData& value)
 {
-	this->is_effective_ = false;
-	return *this->mode_;
-}
-const NSROOT::mode::Mode& NSROOT::BlockCipher::mode() const
-{
-	return *this->mode_;
+	auto r = this->mode_->set_binary_param(param, value);
+	if (r) this->init();
+	return r;
 }
 
 BinaryData NSROOT::BlockCipher::encrypt(const BinaryData& plain)

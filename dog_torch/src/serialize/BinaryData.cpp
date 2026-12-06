@@ -776,6 +776,10 @@ void NSROOT::BinaryData::bd_and_self(const BinaryData& other)
     {
         this->data_[i] = great[i] & small[i];
     }
+    for (; i < great.size(); ++i)
+    {
+        this->data_[i] = 0;
+    }
 }
 void NSROOT::BinaryData::operator&=(const BinaryData & other)
 {

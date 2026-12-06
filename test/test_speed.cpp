@@ -105,7 +105,7 @@ void showing(const std::string& config, uint64_t total, uint64_t time)
 
 int main()
 {
-	uint64_t total = 1024 * 1024 * 1;
+	uint64_t total = 1024 * 1024 * 1 + 1;
 
 	ZeroStream input;
 	EmptyStream output;

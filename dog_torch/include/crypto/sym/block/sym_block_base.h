@@ -157,7 +157,6 @@ namespace dog_torch::crypto::sym::block
 		std::unique_ptr<algorithm::Algorithm> algorithm_ = nullptr;
 		std::unique_ptr<mode::Mode> mode_ = nullptr;
 	public:
-		BlockCipher();
 		BlockCipher(const algorithm::Algorithm& algorithm, const mode::Mode& mode);
 		BlockCipher(const BinaryData& key, const algorithm::Algorithm& algorithm, const mode::Mode& mode);
 		BlockCipher(std::unique_ptr<algorithm::Algorithm>&& algorithm, std::unique_ptr<mode::Mode>&& mode);
@@ -171,15 +170,14 @@ namespace dog_torch::crypto::sym::block
 		BlockCipher& operator=(BlockCipher&& other) noexcept;
 
 		void init() override;
-		bool effective() const override;
+		void set_key(const BinaryData& key) override;
 		void delete_key() override;
 
 		std::string fmt_string() const override;
 		Value serialize() const override;
-		algorithm::Algorithm& algorithm();
-		const algorithm::Algorithm& algorithm() const;
-		mode::Mode& mode();
-		const mode::Mode& mode() const;
+		bool set_uint64_param(const std::string& param, uint64_t value);
+		bool set_string_param(const std::string& param, const std::string& value);
+		bool set_binary_param(const std::string& param, const BinaryData& value);
 
 		BinaryData encrypt(const BinaryData& plain) override;
 		BinaryData decrypt(const BinaryData& crypt) override;

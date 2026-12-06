@@ -71,5 +71,5 @@ int main()
     };
 
     std::cout << "error " << c_error << " / " << p_error << std::endl;
-
+    return c_error || p_error;
 }

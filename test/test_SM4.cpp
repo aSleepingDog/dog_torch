@@ -65,5 +65,5 @@ int main()
         if (p0 != p1) p_error++;
     };
     std::cout << "error " << c_error << " / " << p_error << std::endl;
-
+    return c_error || p_error;
 }

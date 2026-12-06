@@ -122,7 +122,11 @@ NSROOT::BinaryData NSROOT::Generator::calculate(std::istream& source, uint64_t t
 	{
 		BinaryData block = this->algorithm_->next_block(source, pos, total);
 		update_func(block, this->hash_value_);
-		if (onRunning(block.size(), total) >= 0x80) return BinaryData();
+		if (onRunning(block.size(), total) >= 0x80)
+		{
+			this->init();
+			return BinaryData();
+		}
 	} while (this->algorithm_->have_next_block(pos, total));
 	trims_func(this->hash_value_);
 	auto res = this->hash_value_;

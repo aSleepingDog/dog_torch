@@ -91,7 +91,7 @@ Value NSROOT::GCM::serialize() const
 {
 	using dog_torch::serialize::tlv::MIBString;
 	using dog_torch::math::number::Integer64;
-	Value total = reinterpret_cast<const Mode*>(this)->serialize();
+	auto total = Mode::serialize();
 	total.to_array()[0] = MIBString{ this->config().name };
 	Value params = std::unordered_map<MIBString, Value>{};
 	total.to_array()[0] = MIBString{ this->config().name };
@@ -104,6 +104,16 @@ Value NSROOT::GCM::serialize() const
 }
 bool NSROOT::GCM::set_uint64_param(const std::string& param, uint64_t value)
 {
+	if (param == "shift")
+	{
+		this->shift_ = value;
+		return true;
+	}
+	else if (param == "tag_out")
+	{
+		this->tag_out_ = value;
+		return true;
+	}
 	return false;
 }
 bool NSROOT::GCM::set_string_param(const std::string& param, const std::string& value)
@@ -112,6 +122,16 @@ bool NSROOT::GCM::set_string_param(const std::string& param, const std::string& 
 }
 bool NSROOT::GCM::set_binary_param(const std::string& param, const BinaryData& value)
 {
+	if (param == "iv")
+	{
+		this->iv_ = value;
+		return true;
+	}
+	else if (param == "aad")
+	{
+		this->aad_ = value;
+		return true;
+	}
 	return false;
 }
 bool NSROOT::GCM::check(const algorithm::Algorithm& algorithm) const
@@ -473,6 +493,8 @@ BinaryData NSROOT::GCM::decrypt(
 	s.resize(fill_size(s.size()));
 	s = GHASH(h, s);
 
+	if (crypt.size() < tag_out)
+		throw DOG_EXCEPTION(array_to_view(ERROR_GCM_SIZE_WRONG));
 	uint64_t total = crypt.size() - tag_out;
 
 	BinaryData plain;
@@ -495,8 +517,6 @@ BinaryData NSROOT::GCM::decrypt(
 	buffer0.resize(num);
 	buffer1.resize(num);
 	buffer1 ^= buffer0;
-	unpadding(buffer1, shift);
-	plain += buffer1;
 	if (buffer0.size())
 	{
 		buffer0.resize(16);
@@ -519,15 +539,17 @@ BinaryData NSROOT::GCM::decrypt(
 	//if (now_tag != ori_tag)
 	if (!now_tag.save_equal(ori_tag))
 	{
+		plain.resize(plain.size(), 0);
 		throw DOG_EXCEPTION(array_to_view(ERROR_GCM_TAG_WRONG));
 	}
+	unpadding(buffer1, shift);
+	plain += buffer1;
 	return plain;
-
 }
 bool NSROOT::GCM::decrypt_verify(
 	const BinaryData& crypt,
 	const BinaryData& available_key,
-	const algorithm::Algorithm& algorithm, padding::padding_func unpadding,
+	const algorithm::Algorithm& algorithm,
 	const BinaryData& iv, uint64_t shift, const BinaryData& acc, uint64_t tag_out
 )
 {
@@ -555,6 +577,8 @@ bool NSROOT::GCM::decrypt_verify(
 	s.resize(fill_size(s.size()));
 	s = GHASH(h, s);
 
+	if (crypt.size() < tag_out)
+		throw DOG_EXCEPTION(array_to_view(ERROR_GCM_SIZE_WRONG));
 	uint64_t total = crypt.size() - tag_out;
 
 	BinaryData buffer0{ 16 };
@@ -567,6 +591,7 @@ bool NSROOT::GCM::decrypt_verify(
 		incr(iv_, 32);
 	}
 	incr(iv_, 32);
+	buffer0.resize(num);
 	if (buffer0.size())
 	{
 		buffer0.resize(16);
@@ -638,6 +663,8 @@ void NSROOT::GCM::encrypt_stream(
 	buffer1 = block_encryption(iv_, block_size, key, key_size);
 	buffer0.resize(num);
 	padding(buffer0, shift);
+	num = buffer0.size() - num;
+	total += num;
 	buffer0 ^= buffer1.sub_bytes_len(0, buffer0.size());
 	crypt.write(buffer0.data_stream(), buffer0.size());
 	if (buffer0.size())
@@ -690,6 +717,8 @@ void NSROOT::GCM::decrypt_stream(
 	s.resize(fill_size(s.size()));
 	s = GHASH(h, s);
 
+	if (total < tag_out)
+		throw DOG_EXCEPTION(array_to_view(ERROR_GCM_SIZE_WRONG));
 	total = total - tag_out;
 
 	BinaryData buffer0{ 16 }, buffer1;
@@ -710,14 +739,11 @@ void NSROOT::GCM::decrypt_stream(
 	buffer0.resize(num);
 	buffer1.resize(num);
 	buffer1 ^= buffer0;
-	unpadding(buffer1, shift);
-	plain.write(buffer1.data_stream(), buffer0.size());
 	if (buffer0.size())
 	{
 		buffer0.resize(16);
 		s = GHASH(h, s ^ buffer0);
 	}
-
 
 	BinaryData len{ 16 };
 	for (uint64_t i = 0; i < 8; ++i)
@@ -736,12 +762,14 @@ void NSROOT::GCM::decrypt_stream(
 	{
 		throw DOG_EXCEPTION(array_to_view(ERROR_GCM_TAG_WRONG));
 	}
+	unpadding(buffer1, shift);
+	plain.write(buffer1.data_stream(), buffer1.size());
 	plain.flush();
 }
 bool NSROOT::GCM::decrypt_verify_stream(
 	std::istream& crypt, uint64_t total,
 	const BinaryData& available_key,
-	const algorithm::Algorithm& algorithm, padding::padding_func unpadding,
+	const algorithm::Algorithm& algorithm,
 	const BinaryData& iv, uint64_t shift, const BinaryData& acc, uint64_t tag_out,
 	std::function<uint8_t(uint64_t, uint64_t)> onRunning
 )
@@ -770,6 +798,8 @@ bool NSROOT::GCM::decrypt_verify_stream(
 	s.resize(fill_size(s.size()));
 	s = GHASH(h, s);
 
+	if (total < tag_out)
+		throw DOG_EXCEPTION(array_to_view(ERROR_GCM_SIZE_WRONG));
 	total = total - tag_out;
 
 	BinaryData buffer0{ 16 };

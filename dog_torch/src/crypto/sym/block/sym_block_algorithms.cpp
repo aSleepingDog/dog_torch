@@ -68,17 +68,42 @@ const LVALUE(NS_ALG(Config)) NS_ALG(ConfigVector_at)(LVALUE(UTILS(CppResultSet))
     return &(self->at(index).get());
 }
 
-NS_ROOT(Algorithm)* NS_ROOT(Algorithm_create_c_str)(const char* name, uint64_t block_size, uint64_t key_size)
+NS_ROOT(Algorithm)* NS_ROOT(Algorithm_create_c_str)(LVALUE(UTILS(CppResultSet)) result_set, const char* name, uint64_t block_size, uint64_t key_size)
 {
-    auto uptr = NSROOT::create(name, block_size, key_size);
-    auto ptr = uptr.release();
+    if (name == nullptr)
+    {
+        dog_torch::utils::CppResultSet_reset(result_set, -1, "name is null");
+        return nullptr;
+    }
+    auto ptr = nullptr;
+    try
+    {
+        auto uptr = NSROOT::create(name, block_size, key_size);
+        ptr = uptr.release();
+    }
+    catch (const std::exception& e)
+    {
+        dog_torch::utils::CppResultSet_reset(result_set, -1, e.what());
+    }
     return ptr;
 }
-NS_ROOT(Algorithm)* NS_ROOT(Algorithm_create_string)  (const LVALUE(UTILS(CppString)) name, uint64_t block_size, uint64_t key_size)
+NS_ROOT(Algorithm)* NS_ROOT(Algorithm_create_string)(LVALUE(UTILS(CppResultSet)) result_set, const LVALUE(UTILS(CppString)) name, uint64_t block_size, uint64_t key_size)
 {
-    using namespace dog_torch::utils;
-    auto uptr = NSROOT::create(to_string(name), block_size, key_size);
-    auto ptr = uptr.release();
+    if (name == nullptr)
+    {
+        dog_torch::utils::CppResultSet_reset(result_set, -1, "name is null");
+        return nullptr;
+    }
+    auto ptr = nullptr;
+    try
+    {
+        auto uptr = NSROOT::create(to_string(name), block_size, key_size);
+        ptr = uptr.release();
+    }
+    catch (const std::exception& e)
+    {
+        dog_torch::utils::CppResultSet_reset(result_set, -1, e.what());
+    }
     return ptr;
 }
 

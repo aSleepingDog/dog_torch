@@ -44,8 +44,8 @@ void NSROOT::CppResultSet_reset(LVALUE(NAMESPACE(CppResultSet))self, int64_t cod
 	if (self->msg != nullptr)
 	{
 		NAMESPACE(CppString_delete)(&self->msg);
-		self->msg = to_c_style(msg);
 	}
+	self->msg = to_c_style(msg);
 }
 
 const char* NAMESPACE(CppString_get_c_str)(const LVALUE(NAMESPACE(CppString)) target)
@@ -75,8 +75,8 @@ void NAMESPACE(CppResultSet_delete)(NAMESPACE(CppResultSet)** self)
 {
 	if (*self == nullptr) return;
 	if ((*self)->msg != nullptr) NAMESPACE(CppString_delete)(&((*self)->msg));
-	delete self;
-	self = nullptr;
+	delete *self;
+	*self = nullptr;
 }
 
 const char* NAMESPACE(CppResultSet_get_msg)(const LVALUE(NAMESPACE(CppResultSet)) self)
@@ -97,10 +97,12 @@ uint64_t NAMESPACE(CppUint64Array_at)(LVALUE(NAMESPACE(CppResultSet)) result, co
 	if (target == nullptr)
 	{
 		CppResultSet_reset(result, -1, "Null pointer");
+		return -1;
 	}
 	if (index >= target->size)
 	{
 		CppResultSet_reset(result, -2, "Index out of range");
+		return -2;
 	}
 	return target->data[index];
 }

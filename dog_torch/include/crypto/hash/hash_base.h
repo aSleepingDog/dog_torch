@@ -5,13 +5,11 @@
 #include <functional>
 
 #include "serialize/serialize.h"
-#include "async/thread/async_thread_base.h"
 #include "crypto/crypto_base.h"
 
 namespace dog_torch::crypto::hash
 {
 	using BinaryData = dog_torch::serialize::BinaryData;
-	using PauseableChannel = dog_torch::async::thread::PauseableChannel;
 
 	namespace algorithm
 	{

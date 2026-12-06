@@ -10,26 +10,22 @@ NSROOT::OFB::OFB(const BinaryData& iv, uint64_t shift, const padding::Padding& p
 NSROOT::OFB::OFB(const OFB& other) : Mode(other)
 {
     this->iv_ = other.iv_;
-    this->padding_ = other.padding_->clone();
 }
 NSROOT::OFB& NSROOT::OFB::operator=(const OFB& other)
 {
     Mode::operator=(other);
     this->iv_ = other.iv_;
-    this->padding_ = other.padding_->clone();
     return *this;
 }
 NSROOT::OFB::OFB(OFB&& other) noexcept : Mode(std::move(other))
 {
     this->iv_ = std::move(other.iv_);
-    this->padding_ = std::move(other.padding_);
 }
 NSROOT::OFB& NSROOT::OFB::operator=(OFB&& other) noexcept
 {
     if (this ==&other) return *this;
     Mode::operator=(std::move(other));
     this->iv_ = std::move(other.iv_);
-    this->padding_ = std::move(other.padding_);
     return *this;
 }
 
@@ -78,7 +74,7 @@ Value NSROOT::OFB::serialize() const
 {
     using dog_torch::serialize::tlv::MIBString;
     using dog_torch::math::number::Integer64;
-    Value total = reinterpret_cast<const Mode*>(this)->serialize();
+    auto total = Mode::serialize();
     total.to_array()[0] = MIBString{ this->config().name };
     Value params = std::unordered_map<MIBString, Value>{};
     params.to_object()[MIBString{ "shift" }] = Value{ Integer64{this->shift_} };
@@ -328,7 +324,7 @@ Value NSROOT::OFBb::serialize() const
 {
     using dog_torch::serialize::tlv::MIBString;
     using dog_torch::math::number::Integer64;
-    Value total = reinterpret_cast<const Mode*>(this)->serialize();
+    auto total = Mode::serialize();
     total.to_array()[0] = MIBString{ this->config().name };
     Value params = std::unordered_map<MIBString, Value>{};
     params.to_object()[MIBString{ "shift" }] = Value{ Integer64{this->shift_} };

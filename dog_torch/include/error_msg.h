@@ -107,6 +107,7 @@ using dog_torch::utils::operator+;
 //constexpr auto ERROR_PCBC_CRYPT_ALLOW_SIZE = from_c_str("PCBC: crypt size must be multiple of block size");
 ////    GCM.cpp
 //constexpr auto ERROR_GCM_TAG_WRONG = from_c_str("GCM: tag is wrong because of wrong key or plain");
+//constexpr auto ERROR_GCM_SIZE_WRONG = from_c_str("GCM: the size of crypt is shorter than the size of tag");
 //
 //// asym
 ////  RSA.cpp
@@ -222,6 +223,7 @@ constexpr auto ERROR_PCBC_ALLOW_SIZE_OR_PADDING = from_c_str("PCBC: 若不填充
 constexpr auto ERROR_PCBC_CRYPT_ALLOW_SIZE = from_c_str("PCBC: 密文长度得是算法单分组的倍数");
 //    GCM.cpp
 constexpr auto ERROR_GCM_TAG_WRONG = from_c_str("GCM: 密钥或明文错误导致标签校验失败");
+constexpr auto ERROR_GCM_SIZE_WRONG = from_c_str("GCM: 密文长度小于标签长度");
 
 // asym
 //  RSA.cpp

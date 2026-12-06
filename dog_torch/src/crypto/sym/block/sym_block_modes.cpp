@@ -145,12 +145,20 @@ const LVALUE(NS_MODE(Config)) NS_MODE(ConfigVector_at)(LVALUE(UTILS(CppResultSet
 
 NS_ROOT(Mode)* NS_ROOT(Mode_create_c_str)(const char* name, const LVALUE(NS_ROOT(Padding)) padding, const LVALUE(CRYPTO_BASE(ParamHashMap)) params)
 {
+    if (padding == nullptr || params == nullptr || name == nullptr)
+    {
+        return nullptr;
+    }
     auto uptr = NSROOT::create(name, *padding, *params);
     auto ptr = uptr.release();
     return ptr;
 }
 NS_ROOT(Mode)* NS_ROOT(Mode_create_string)(const LVALUE(UTILS(CppString)) name, const LVALUE(NS_ROOT(Padding)) padding, const LVALUE(CRYPTO_BASE(ParamHashMap)) params)
 {
+    if (padding == nullptr || params == nullptr || name == nullptr)
+    {
+        return nullptr;
+    }
     auto uptr = NSROOT::create(dog_torch::utils::to_string(name), *padding, *params);
     auto ptr = uptr.release();
     return ptr;

@@ -77,7 +77,7 @@ namespace dog_torch::crypto::sym::block::mode
 		static bool decrypt_verify(
 			const BinaryData& crypt,
 			const BinaryData& available_key,
-			const algorithm::Algorithm& algorithm, padding::padding_func unpadding,
+			const algorithm::Algorithm& algorithm,
 			const BinaryData& iv, uint64_t shift, const BinaryData& acc, uint64_t tag_out
 		);
 
@@ -98,7 +98,7 @@ namespace dog_torch::crypto::sym::block::mode
 		static bool decrypt_verify_stream(
 			std::istream& crypt, uint64_t total,
 			const BinaryData& available_key,
-			const algorithm::Algorithm& algorithm, padding::padding_func unpadding,
+			const algorithm::Algorithm& algorithm,
 			const BinaryData& iv, uint64_t shift, const BinaryData& acc, uint64_t tag_out,
 			std::function<uint8_t(uint64_t, uint64_t)> onRunning = alwaysRunning
 		);

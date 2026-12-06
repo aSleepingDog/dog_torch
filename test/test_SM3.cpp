@@ -38,4 +38,5 @@ int main()
 		if (h != c) error++;
 	}
 	std::cout << "error:" << error << std::endl;
+	return error || false;
 }

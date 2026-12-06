@@ -83,4 +83,8 @@ endfunction(packing PATH ROOT)
 
 add_subdirectory(dog_torch)
 add_subdirectory(cmd_application)
-add_subdirectory(test)
+
+option(BUILD_TESTS "Build tests" OFF)
+if(BUILD_TESTS)
+    add_subdirectory(test)
+endif()

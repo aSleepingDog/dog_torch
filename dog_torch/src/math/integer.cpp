@@ -79,5 +79,3 @@ extern template CPP_API uint16_t NSROOT::uirotr<uint16_t>(uint16_t n, uint8_t i)
 extern template CPP_API uint32_t NSROOT::uirotr<uint32_t>(uint32_t n, uint8_t i);
 extern template CPP_API uint64_t NSROOT::uirotr<uint64_t>(uint64_t n, uint8_t i);
 #endif // SHARED
-
-#undef NSROOT
